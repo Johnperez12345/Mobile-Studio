@@ -39,6 +39,20 @@ jobs:
         with:
           packages: "platform-tools platforms;android-33 build-tools;35.0.0"
 
+      - name: Compile Android Java sources to classes.dex
+        shell: bash
+        run: |
+          set -euo pipefail
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-33/android.jar"
+          D8="$ANDROID_HOME/build-tools/35.0.0/d8"
+          mkdir -p /tmp/rustudio-java /tmp/rustudio-dex
+          javac --release 11 -classpath "$ANDROID_JAR" -d /tmp/rustudio-java \
+            rustudio-android/crates/rustudio-android/java/com/logosforgestudios/rustudio/*.java
+          "$D8" --min-api 26 --lib "$ANDROID_JAR" --output /tmp/rustudio-dex \
+            /tmp/rustudio-java/com/logosforgestudios/rustudio/*.class
+          cp /tmp/rustudio-dex/classes.dex rustudio-android/crates/rustudio-android/classes.dex
+          ls -lh rustudio-android/crates/rustudio-android/classes.dex
+
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
