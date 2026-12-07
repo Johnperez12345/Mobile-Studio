@@ -1,0 +1,75 @@
+name: Rustudio Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "rustudio-android/**"
+      - ".github/workflows/rustudio-android-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rustudio-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  XBUILD_REV: e67b501cbe0e9ca5436c223aa7ec0fe5e27544d1
+
+jobs:
+  build-arm64:
+    name: Build Android APK (arm64-v8a)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-33 build-tools;35.0.0"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm pkg-config libasound2-dev libudev-dev zstd
+
+      - name: Cache Cargo and xbuild
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rustudio-android -> rustudio-android/target
+          cache-directories: |
+            ~/.cache/x
+
+      - name: Install xbuild
+        run: cargo install --git https://github.com/rust-mobile/xbuild --rev "$XBUILD_REV" xbuild
+
+      - name: Build release APK
+        working-directory: rustudio-android
+        env:
+          CARGO_PROFILE_RELEASE_LTO: thin
+        run: x build -p rustudio-android --platform android --arch arm64 --format apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustudio-android-arm64-v8a
+          path: rustudio-android/target/x/release/android/rustudio-android.apk
+          if-no-files-found: error
+          retention-days: 14
