@@ -1,0 +1,67 @@
+name: Sync Rustudio Android upstream
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Rustudio-Android branch, tag, or commit to import"
+        required: true
+        default: "main"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rustudio-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fetch upstream source
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref }}
+        run: |
+          git clone --depth 1 --branch "$UPSTREAM_REF" https://github.com/GoyDevv/Rustudio-Android.git "$RUNNER_TEMP/rustudio-upstream"
+
+      - name: Import source without touching relay or legacy dashboard
+        run: |
+          mkdir -p rustudio-android
+          rsync -a --delete --exclude='.git' "$RUNNER_TEMP/rustudio-upstream/" rustudio-android/
+          cat > RUSTUDIO-ANDROID-SOURCE.md <<'EOF'
+          # Rustudio Android source
+
+          The complete upstream Rustudio Android source is maintained under
+          `rustudio-android/` so the existing NOVA dashboard and the Vercel
+          relay at `mcp-relay/` remain separate and intact.
+
+          - Upstream: https://github.com/GoyDevv/Rustudio-Android
+          - Upstream license: GPL-3.0-or-later (see `rustudio-android/LICENSE`)
+          - Android workspace: `rustudio-android/Cargo.toml`
+          - Android app crate: `rustudio-android/crates/rustudio-android`
+
+          The source sync is run manually from the Actions tab. Review the
+          upstream diff and build before publishing an APK. The Vercel project
+          must keep its root directory set to `mcp-relay`.
+          EOF
+
+      - name: Commit imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rustudio-android RUSTUDIO-ANDROID-SOURCE.md
+          if git diff --cached --quiet; then
+            echo "Upstream source is already current."
+            exit 0
+          fi
+          git commit -m "Import Rustudio Android upstream source"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
