@@ -174,7 +174,9 @@ export default async function handler(
       method: req.method,
       headers: upstreamHeaders,
       body: rawBody,
-      redirect: "follow",
+      // Do not follow redirects: the registered tunnel URL is an outbound target,
+      // and following a redirect could bypass the URL validation above.
+      redirect: "manual",
       signal: controller.signal,
     });
 
