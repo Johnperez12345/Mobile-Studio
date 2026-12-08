@@ -74,6 +74,58 @@ jobs:
       - name: Install xbuild
         run: cargo install --git https://github.com/rust-mobile/xbuild --rev "$XBUILD_REV" xbuild
 
+      - name: Generate 512x512 Mobile Studio app icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import struct, zlib
+          from pathlib import Path
+          w = h = 512
+          rows = []
+          for y in range(h):
+              row = bytearray([0])
+              for x in range(w):
+                  dx, dy = x - 256, y - 256
+                  r2 = dx*dx + dy*dy
+                  R,G,B,A = 7,22,39,255
+                  if r2 <= 181*181:
+                      R,G,B = 17,43,79
+                  if 176*176 <= r2 <= 181*181:
+                      R,G,B = 39,91,169
+                  # Blue portal mark: top bar, pillars, and lower sill.
+                  left, right = 120, 392
+                  top, bottom = 156, 356
+                  blue = False
+                  if left <= x < left+48 and top <= y < bottom:
+                      blue = True
+                  if right-48 <= x < right and top <= y < bottom:
+                      blue = True
+                  if left <= x < right and top <= y < top+28:
+                      blue = True
+                  if 207 <= x <= 305 and 279 <= y <= 354:
+                      if 207 + (y-279)*0.32 <= x <= 305 - (y-279)*0.32:
+                          blue = True
+                  if blue:
+                      R,G,B = 35,116,255
+                      if top <= y <= top+4:
+                          R,G,B = 121,185,255
+                  row.extend((R,G,B,A))
+              rows.append(bytes(row))
+          raw = b''.join(rows)
+          def chunk(kind, data):
+              body = kind + data
+              return struct.pack('>I', len(data)) + body + struct.pack('>I', zlib.crc32(body) & 0xffffffff)
+          png = (b'\x89PNG\r\n\x1a\n' +
+                 chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) +
+                 chunk(b'IDAT', zlib.compress(raw, 9)) +
+                 chunk(b'IEND', b''))
+          target = Path('rustudio-android/assets/icons/mobile-studio.png')
+          target.write_bytes(png)
+          assert target.stat().st_size > 512
+          print(f'Generated {target}: {w}x{h}, {target.stat().st_size} bytes')
+          PY
+
       - name: Build release APK
         working-directory: rustudio-android
         env:
