@@ -277,8 +277,8 @@ pub const FILE: &[M] = &[
     S,
     I("Open Auto Saves", "", "auto_saves"),
     S,
-    I("About rustudio", "", "about"),
-    I("Restart rustudio", "", "restart"),
+    I(if cfg!(target_os = "android") { "About Mobile Studio" } else { "About rustudio" }, "", "about"),
+    I(if cfg!(target_os = "android") { "Restart Mobile Studio" } else { "Restart rustudio" }, "", "restart"),
     S,
     I("Exit", "", "exit"),
 ];
