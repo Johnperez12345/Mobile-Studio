@@ -1227,8 +1227,10 @@ impl Editor {
             Stroke::new(1.0, Color32::from_rgba_unmultiplied(220, 230, 245, 36)),
         );
 
-        let base_stroke = if cfg!(target_os = "android") { 4.5 } else { 3.2 };
-        let active_stroke = 5.5;
+        // Slightly bolder gizmo lines on Android make the active transform
+        // axis easier to see beneath a fingertip without changing world-space scale.
+        let base_stroke = if cfg!(target_os = "android") { 5.2 } else { 3.2 };
+        let active_stroke = if cfg!(target_os = "android") { 7.0 } else { 5.5 };
         let radius = mech::GIZMO_RING_PX * wpp;
 
         // Collect back & front segments per axis so back hemispheres render behind front ones.
@@ -1308,7 +1310,7 @@ impl Editor {
         let outer_w = if outer_active || outer_hover {
             active_stroke
         } else if cfg!(target_os = "android") {
-            3.2
+            4.2
         } else {
             2.4
         };
