@@ -414,6 +414,12 @@ fn editor_pinch_notches(zoom_delta: f32) -> f32 {
     if !zoom_delta.is_finite() || zoom_delta <= 0.0 {
         return 0.0;
     }
+    // Ignore tiny distance fluctuations from resting fingers. Without this
+    // deadband, a stationary two-finger gesture can slowly creep the camera.
+    const PINCH_NOISE_RATIO: f32 = 0.012;
+    if (zoom_delta - 1.0).abs() <= PINCH_NOISE_RATIO {
+        return 0.0;
+    }
     (zoom_delta.ln() / std::f32::consts::LN_2 * mech::PINCH_NOTCHES_PER_DOUBLING)
         .clamp(-1.25, 1.25)
 }
@@ -425,6 +431,11 @@ fn editor_touch_pan_delta(delta: Vec2) -> Vec2 {
         return Vec2::ZERO;
     }
     let length = delta.length();
+    // Sub-point finger noise should not make the editor camera shimmer.
+    const PAN_NOISE_PT: f32 = 0.75;
+    if length <= PAN_NOISE_PT {
+        return Vec2::ZERO;
+    }
     if length > MAX_FRAME_PAN_PT {
         delta * (MAX_FRAME_PAN_PT / length)
     } else {
@@ -4004,6 +4015,10 @@ mod editor_touch_camera_tests {
         assert_eq!(editor_pinch_notches(f32::INFINITY), 0.0);
         assert_eq!(editor_pinch_notches(0.0), 0.0);
         assert_eq!(editor_pinch_notches(1.0), 0.0);
+        assert_eq!(editor_pinch_notches(1.008), 0.0);
+        assert_eq!(editor_pinch_notches(0.992), 0.0);
+        assert!(editor_pinch_notches(1.02) > 0.0);
+        assert!(editor_pinch_notches(0.98) < 0.0);
         assert_eq!(editor_pinch_notches(1e12), 1.25);
         assert_eq!(editor_pinch_notches(1e-12), -1.25);
     }
@@ -4011,6 +4026,7 @@ mod editor_touch_camera_tests {
     #[test]
     fn two_finger_pan_is_finite_and_preserves_direction() {
         assert_eq!(editor_touch_pan_delta(Vec2::new(f32::NAN, 1.0)), Vec2::ZERO);
+        assert_eq!(editor_touch_pan_delta(Vec2::new(0.3, 0.4)), Vec2::ZERO);
         assert_eq!(editor_touch_pan_delta(Vec2::new(30.0, 40.0)), Vec2::new(30.0, 40.0));
         let capped = editor_touch_pan_delta(Vec2::new(300.0, 400.0));
         assert!((capped.length() - 96.0).abs() < 1e-4);
