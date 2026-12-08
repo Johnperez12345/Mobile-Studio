@@ -153,6 +153,7 @@ pub const RUSTUDIO_PERF_PAGE: usize = PAGES.len() + 1;
 pub const RUSTUDIO_CONTROLS_PAGE: usize = PAGES.len() + 2;
 pub const RUSTUDIO_PLUGINS_PAGE: usize = PAGES.len() + 3;
 pub const RUSTUDIO_GENERAL_PAGE: usize = PAGES.len() + 4;
+pub const MOBILE_STUDIO_FEEDBACK_PAGE: usize = PAGES.len() + 5;
 
 /// Backwards-compatible alias for the first Rustudio settings page.
 pub const RUSTUDIO_PAGE: usize = RUSTUDIO_THEMES_PAGE;
@@ -171,6 +172,7 @@ const RUSTUDIO_SUBPAGES: &[RustudioSubPage] = &[
     RustudioSubPage { index: RUSTUDIO_CONTROLS_PAGE, label: "Controls & Input", icon: "device-gamepad-2" },
     RustudioSubPage { index: RUSTUDIO_PLUGINS_PAGE, label: "Plugins & Tools", icon: "puzzle" },
     RustudioSubPage { index: RUSTUDIO_GENERAL_PAGE, label: "General & Sync", icon: "settings" },
+    RustudioSubPage { index: MOBILE_STUDIO_FEEDBACK_PAGE, label: "Feedback & Community", icon: "messages" },
 ];
 
 fn rustudio_subpage_for_opt(o: &rustudio_core::rustudio_settings::Opt) -> usize {
@@ -1022,11 +1024,12 @@ impl Dialog {
                             ui.painter().hline(hr.min.x + 6.0..=hr.max.x - 6.0, hr.center().y, egui::Stroke::new(1.0, t.divider));
                             ui.add_space(8.0);
                         }
-                        // Crisp muted uppercase RUSTUDIO section header (matching Start Page JUMP TO)
+                        // Keep platform branding separate: the Android fork is Mobile Studio.
                         let (hdr_r, _) = ui.allocate_exact_size(Vec2::new(row_w, 20.0), Sense::hover());
                         let mut job = egui::text::LayoutJob::default();
+                        let section_name = if cfg!(target_os = "android") { "MOBILE STUDIO" } else { "RUSTUDIO" };
                         job.append(
-                            "RUSTUDIO",
+                            section_name,
                             0.0,
                             egui::TextFormat {
                                 font_id: FontId::new(10.5, egui::FontFamily::Name("bold".into())),
@@ -1167,6 +1170,9 @@ impl Dialog {
 
     /// The page's property grid (or dedicated Themes page).
     fn grid(&mut self, ui: &mut egui::Ui) {
+        if self.page == MOBILE_STUDIO_FEEDBACK_PAGE {
+            return self.feedback_page(ui);
+        }
         if self.page == RUSTUDIO_THEMES_PAGE {
             return self.themes_page(ui);
         }
@@ -1575,6 +1581,35 @@ const DESC_FONT: f32 = 11.0;
 // ------------------------------------------------------------------ Rustudio Pages
 
 impl Dialog {
+    /// Mobile Studio community and feedback links, shown only in the Android fork.
+    fn feedback_page(&mut self, ui: &mut egui::Ui) {
+        let t = crate::studio_ui::theme::current();
+        egui::Frame::new()
+            .inner_margin(egui::Margin::symmetric(16, 14))
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(8.0, 10.0);
+                ui.label(egui::RichText::new("Feedback & Community").font(FontId::new(17.0, egui::FontFamily::Name("bold".into()))).color(t.text));
+                ui.label(egui::RichText::new("Help improve Mobile Studio. Share bugs, suggestions, screenshots, and feature requests.").size(12.0).color(t.text_muted));
+                ui.add_space(8.0);
+                egui::Frame::group(ui.style()).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(egui::RichText::new("Join our Discord").strong().color(t.text));
+                    ui.label(egui::RichText::new("Get updates, ask questions, and share your projects with the community.").size(12.0).color(t.text_muted));
+                    if ui.add(egui::Button::new("Open Mobile Studio Discord").min_size(Vec2::new(0.0, 38.0))).clicked() {
+                        ui.ctx().open_url(egui::OpenUrl::new_tab("https://discord.gg/fckpKxaJBm"));
+                    }
+                });
+                egui::Frame::group(ui.style()).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(egui::RichText::new("Send Feedback").strong().color(t.text));
+                    ui.label(egui::RichText::new("Report problems or suggest improvements in the project issue tracker.").size(12.0).color(t.text_muted));
+                    if ui.add(egui::Button::new("Send Feedback / Report a Bug").min_size(Vec2::new(0.0, 38.0))).clicked() {
+                        ui.ctx().open_url(egui::OpenUrl::new_tab("https://github.com/Johnperez12345/Rustudio-AI-Edition/issues"));
+                    }
+                });
+            });
+    }
+
     /// Dedicated Themes page: Import/Export XML action bar, Built-in Themes grid
     /// (Dark, Light, seasonal Christmas [NEW!]), and Imported custom XML themes.
     fn themes_page(&mut self, ui: &mut egui::Ui) {
