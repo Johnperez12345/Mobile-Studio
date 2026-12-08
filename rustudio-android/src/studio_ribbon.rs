@@ -1824,6 +1824,7 @@ impl Editor {
     // Larger hit targets on Android make the floating tool rails practical on touchscreens.
     const RAIL_BUTTON_SIZE: f32 = if cfg!(target_os = "android") { 42.0 } else { 34.0 };
     const RAIL_ICON_SIZE: f32 = if cfg!(target_os = "android") { 23.0 } else { 20.0 };
+    const TAB_TOUCH_HEIGHT: f32 = if cfg!(target_os = "android") { 42.0 } else { 30.0 };
 
     fn rail_divider(ui: &mut egui::Ui) {
         let pal = theme::current();
@@ -2222,7 +2223,7 @@ impl Editor {
                                 f.layout_no_wrap(cur_tab.label().into(), font.clone(), pal.text).size().x
                             });
                             let dd_w = (18.0 + 6.0 + label_w + 6.0 + 14.0 + 12.0).max(96.0);
-                            let (dd_r, dd_resp) = ui.allocate_exact_size(Vec2::new(dd_w, 30.0), Sense::click());
+                            let (dd_r, dd_resp) = ui.allocate_exact_size(Vec2::new(dd_w, Self::TAB_TOUCH_HEIGHT), Sense::click());
                             let dd_bg = if dd_resp.hovered() { pal.hover } else { pal.pill_bg };
                             ui.painter().rect_filled(dd_r, 6.0, dd_bg);
                             ui.painter().rect_stroke(
@@ -2262,7 +2263,7 @@ impl Editor {
                                     for t in RibbonTab::ALL {
                                         let active = self.ui.tab == t;
                                         let (row_r, row_resp) = ui.allocate_exact_size(
-                                            Vec2::new(ui.available_width().max(142.0), 30.0),
+                                            Vec2::new(ui.available_width().max(142.0), Self::TAB_TOUCH_HEIGHT),
                                             Sense::click(),
                                         );
                                         if active {
