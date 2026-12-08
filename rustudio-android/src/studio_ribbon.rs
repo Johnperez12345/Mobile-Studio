@@ -1821,9 +1821,13 @@ impl Editor {
 
     // ── Collapsible Floating Viewport Toolbar Palette ─────────────────────────
 
+    // Larger hit targets on Android make the floating tool rails practical on touchscreens.
+    const RAIL_BUTTON_SIZE: f32 = if cfg!(target_os = "android") { 42.0 } else { 34.0 };
+    const RAIL_ICON_SIZE: f32 = if cfg!(target_os = "android") { 23.0 } else { 20.0 };
+
     fn rail_divider(ui: &mut egui::Ui) {
         let pal = theme::current();
-        let (r, _) = ui.allocate_exact_size(Vec2::new(34.0, 5.0), Sense::hover());
+        let (r, _) = ui.allocate_exact_size(Vec2::new(Self::RAIL_BUTTON_SIZE, 5.0), Sense::hover());
         ui.painter().hline(
             (r.min.x + 4.0)..=(r.max.x - 4.0),
             r.center().y,
@@ -1833,13 +1837,13 @@ impl Editor {
 
     fn rail_content_height(icons: usize, dividers: usize) -> f32 {
         let total = icons + dividers;
-        icons as f32 * 34.0 + dividers as f32 * 5.0 + total.saturating_sub(1) as f32 * 4.0
+        icons as f32 * Self::RAIL_BUTTON_SIZE + dividers as f32 * 5.0 + total.saturating_sub(1) as f32 * 4.0
     }
 
     fn snap_rail_max_height(avail_inner_h: f32) -> f32 {
-        const ROW_STEP: f32 = 34.0 + 4.0;
-        let full_rows = ((avail_inner_h + 4.0) / ROW_STEP).floor().max(1.0);
-        (full_rows * ROW_STEP - 4.0).max(34.0)
+        let row_step = Self::RAIL_BUTTON_SIZE + 4.0;
+        let full_rows = ((avail_inner_h + 4.0) / row_step).floor().max(1.0);
+        (full_rows * row_step - 4.0).max(Self::RAIL_BUTTON_SIZE)
     }
 
     fn rail_icon_btn(
@@ -1854,7 +1858,7 @@ impl Editor {
     ) -> egui::Response {
         let pal = theme::current();
         let sense = if enabled { Sense::click() } else { Sense::hover() };
-        let (r, resp) = ui.allocate_exact_size(Vec2::splat(34.0), sense);
+        let (r, resp) = ui.allocate_exact_size(Vec2::splat(Self::RAIL_BUTTON_SIZE), sense);
         let ctx = ui.ctx().clone();
         let p = ui.painter().clone();
         let pill_r = r.shrink(1.0);
@@ -1864,7 +1868,7 @@ impl Editor {
         } else if enabled && resp.hovered() {
             p.rect_filled(pill_r, 6.0, pal.hover);
         }
-        let icon_r = Rect::from_center_size(r.center(), Vec2::splat(20.0));
+        let icon_r = Rect::from_center_size(r.center(), Vec2::splat(Self::RAIL_ICON_SIZE));
         let tint = if enabled { Color32::WHITE } else { Color32::WHITE.gamma_multiply(0.45) };
         let painted = plugin_icon.is_some_and(|uri| self.paint_builtin_icon(&ctx, &p, icon_r, uri, tint));
         if !painted {
@@ -2315,7 +2319,7 @@ impl Editor {
                 RibbonTab::Ui => (4, 0),
                 RibbonTab::Script => (2, 0),
             };
-            let left_avail_inner = (left_max_h - 8.0).max(34.0);
+            let left_avail_inner = (left_max_h - 8.0).max(Self::RAIL_BUTTON_SIZE);
             let left_needs_scroll =
                 Self::rail_content_height(left_icons, left_dividers) > left_avail_inner + 0.5;
             let left_resp = egui::Area::new(egui::Id::new("collapsed_vp_left_rail"))
@@ -2406,7 +2410,7 @@ impl Editor {
                 RibbonTab::Script => (7, 1),
                 RibbonTab::Plugins => (3, 0),
             };
-            let right_avail_inner = (right_max_h - 8.0).max(34.0);
+            let right_avail_inner = (right_max_h - 8.0).max(Self::RAIL_BUTTON_SIZE);
             let right_needs_scroll =
                 Self::rail_content_height(right_icons, right_dividers) > right_avail_inner + 0.5;
             let right_resp = egui::Area::new(egui::Id::new("collapsed_vp_right_rail"))
@@ -2514,7 +2518,7 @@ impl Editor {
 
         // ── 4. Bottom-Center Quick Pill (when selection is non-empty) ─────────
         if !self.game.doc.selection.is_empty() {
-            let est_pill_w = 3.0 * 34.0 + 2.0 * 4.0 + 12.0;
+            let est_pill_w = 3.0 * Self::RAIL_BUTTON_SIZE + 2.0 * 4.0 + 12.0;
             let right_margin = if right_max_h >= 44.0 { 58.0 } else { 8.0 };
             let max_cx = (rect.max.x - right_margin - est_pill_w * 0.5).max(rect.center().x);
             let mut cx = rect.center().x.min(max_cx);
