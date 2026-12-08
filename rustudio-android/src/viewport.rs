@@ -189,7 +189,7 @@ fn gui_precise_pointer() -> bool {
 }
 
 fn gui_handle_hit_radius() -> f32 {
-    if gui_precise_pointer() { 9.0 } else { 18.0 }
+    if gui_precise_pointer() { 9.0 } else { 22.0 }
 }
 
 fn should_init_gui_drag(pressed: bool, drag_started: bool) -> bool {
@@ -197,7 +197,7 @@ fn should_init_gui_drag(pressed: bool, drag_started: bool) -> bool {
 }
 
 fn gui_direct_drag_rect(ob: OrientedBox, viewport: Rect, precise: bool) -> Rect {
-    let hit_r = if precise { 9.0 } else { 18.0 };
+    let hit_r = if precise { 9.0 } else { 22.0 };
     let side_pad = hit_r + 4.0;
     let lollipop_pad: f32 = hit_r + 28.0;
     // Floating quick-actions bar sits at bb.max.y + 14.0 on touch (12.0 on precise pointer);
@@ -223,14 +223,14 @@ fn gui_overlay_handle_at_box(
     anchor: Vec2,
     precise: bool,
 ) -> Option<GuiHandle> {
-    let base_hit_r = if precise { 9.0 } else { 18.0 };
+    let base_hit_r = if precise { 9.0 } else { 22.0 };
     let (rot_c, _) = ob.rotate_lollipop(viewport);
     if (pos - rot_c).length() <= base_hit_r {
         return Some(GuiHandle::Rotate);
     }
     let inside = ob.contains(pos);
     let min_dim = ob.size.x.min(ob.size.y);
-    // On touch, prevent the 18 pt resize-handle radius from swallowing the interior
+    // On touch, prevent the 22 pt resize-handle radius from swallowing the interior
     // body of small/medium GuiObjects; guarantee a central move zone while keeping
     // the 8 blue handles easy to grab on or just outside the border.
     let handle_hit_r = if inside && !precise {
@@ -828,12 +828,12 @@ impl Editor {
 
     fn handle_at(&self, rect: Rect, handles: &[(Handle, Vec<Pos2>)], p: Pos2) -> Option<Handle> {
         let hit_px = if cfg!(target_os = "android") {
-            22.0
+            26.0
         } else {
             mech::GIZMO_HIT_PX
         };
         let rotate_hit_px = if cfg!(target_os = "android") {
-            30.0
+            36.0
         } else {
             12.0
         };
@@ -5217,6 +5217,14 @@ mod gui_2d_drag_tests {
                 ),
                 Some(GuiHandle::Move),
                 "near-center of {side}x{side} box with center AnchorPoint should still resolve to Move on touch"
+            );
+            // A touch landing just outside a corner should still grab the resize handle.
+            let corner = ob.handle_centers()[0].1;
+            let outside_touch = corner + Vec2::new(-14.0, -14.0);
+            assert_eq!(
+                gui_overlay_handle_at_box(ob, viewport, outside_touch, false, false, Vec2::ZERO, false),
+                Some(GuiHandle::TL),
+                "touch hit target should extend beyond the visible corner handle"
             );
             // All 8 border/corner handles must still resolve to their exact resize handle.
             for (expected, pos) in ob.handle_centers() {
