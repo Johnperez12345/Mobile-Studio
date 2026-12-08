@@ -37,6 +37,14 @@ The Android source is based on the upstream Rustudio Android project. The upstre
 
 This repository's changes should be reviewed together with the upstream source and license before redistribution. If you distribute binaries, make the corresponding source code and required GPL materials available under the license terms.
 
+## Credits
+
+**Project owner and maintainer:** [Official_Yukz](https://github.com/Johnperez12345)
+
+**TikTok:** [@johngalias3](https://www.tiktok.com/@johngalias3)
+
+Thanks for checking out Rustudio AI Edition and supporting the project!
+
 ## Contributing
 
 Bug reports and improvements are welcome. Please include:
