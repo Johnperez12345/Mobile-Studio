@@ -94,10 +94,49 @@ jobs:
           echo "path=$apk" >> "$GITHUB_OUTPUT"
           echo "APK found: $apk"
 
+      - name: Inject Java DEX and sign installable APK
+        id: signed_apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="${{ steps.apk.outputs.path }}"
+          dex="rustudio-android/crates/rustudio-android/classes.dex"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          test -s "$apk"
+          test -s "$dex"
+
+          # xbuild does not package this fork's custom Java Activity classes.
+          # Add classes.dex, align the archive, then sign the final APK.
+          zip -q -d "$apk" 'META-INF/*' || true
+          zip -q -j "$apk" "$dex"
+
+          aligned="${apk%.apk}-aligned.apk"
+          signed="${apk%.apk}-installable.apk"
+          "$tools/zipalign" -f -p 4 "$apk" "$aligned"
+
+          # Temporary CI signing key for installation/testing.
+          # Configure a persistent release keystore before publishing updates.
+          key="$RUNNER_TEMP/rustudio-ci-signing.jks"
+          pass="$(openssl rand -hex 24)"
+          keytool -genkeypair -noprompt -v \
+            -keystore "$key" -storepass "$pass" -keypass "$pass" \
+            -alias rustudio-ci -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Rustudio CI,O=Rustudio,C=PH"
+
+          "$tools/apksigner" sign \
+            --ks "$key" --ks-key-alias rustudio-ci \
+            --ks-pass "pass:$pass" --key-pass "pass:$pass" \
+            --out "$signed" "$aligned"
+          "$tools/apksigner" verify --verbose --print-certs "$signed"
+          unzip -l "$signed" | grep -E 'classes[0-9]*\.dex'
+          echo "path=$signed" >> "$GITHUB_OUTPUT"
+          echo "Installable APK: $signed"
+          ls -lh "$signed"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: rustudio-android-arm64-v8a
-          path: ${{ steps.apk.outputs.path }}
+          path: ${{ steps.signed_apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
