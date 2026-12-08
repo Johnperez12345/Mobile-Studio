@@ -6504,8 +6504,9 @@ impl RustudioApp {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
                         crate::icons::logo(ui, 18.0);
+                        let product_name = if cfg!(target_os = "android") { "Mobile Studio" } else { "rustudio" };
                         ui.label(
-                            RichText::new("rustudio")
+                            RichText::new(product_name)
                                 .size(14.0)
                                 .strong()
                                 .color(theme::current().text),
