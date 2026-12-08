@@ -901,6 +901,11 @@ impl RustudioApp {
             #[cfg(target_os = "android")]
             ribbon_focused_id: None,
             discord_rpc: crate::discord_rpc::DiscordRpc::default(),
+            // Mobile Studio uses its own Discord community invite in Settings.
+            // Do not show the unrelated Rich Presence authorization popup on Android.
+            #[cfg(target_os = "android")]
+            discord_prompt_open: false,
+            #[cfg(not(target_os = "android"))]
             discord_prompt_open: !rustudio_core::rustudio_settings::discord_prompt_seen()
                 || (rustudio_core::rustudio_settings::discord_rpc_enabled()
                     && rustudio_core::rustudio_settings::discord_tokens()
