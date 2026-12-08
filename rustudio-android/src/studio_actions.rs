@@ -1476,7 +1476,8 @@ impl Editor {
                     }
                     None => String::new(),
                 };
-                let r = ui.label(RichText::new(format!("{}{dirty}{cloud} - rustudio", self.game.doc.title)).color(crate::studio_ui::theme::current().text_dim));
+                let product_name = if cfg!(target_os = "android") { "Mobile Studio" } else { "rustudio" };
+                let r = ui.label(RichText::new(format!("{}{dirty}{cloud} - {product_name}", self.game.doc.title)).color(crate::studio_ui::theme::current().text_dim));
                 if let Some((u, s)) = self.cloud.status.as_ref().filter(|_| self.game.doc.cloud.is_some()) {
                     r.on_hover_text(self.describe_team_create_status(*u, s));
                 }
@@ -1611,14 +1612,16 @@ impl Editor {
             return;
         }
         let mut open = true;
-        egui::Window::new("About rustudio")
+        let about_title = if cfg!(target_os = "android") { "About Mobile Studio" } else { "About rustudio" };
+        egui::Window::new(about_title)
             .order(egui::Order::Foreground)
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
             .show(ctx, |ui| {
                 crate::icons::logo(ui, 32.0);
-                ui.label(RichText::new(format!("rustudio {}", env!("CARGO_PKG_VERSION"))).strong());
+                let product_name = if cfg!(target_os = "android") { "Mobile Studio" } else { "rustudio" };
+                ui.label(RichText::new(format!("{product_name} {}", env!("CARGO_PKG_VERSION"))).strong());
                 ui.label("A native editor for Roblox places. Not made by Roblox.");
                 ui.label("Icons: Tabler Icons (MIT). See CREDITS.md.");
             });
