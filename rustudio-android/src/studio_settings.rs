@@ -698,7 +698,8 @@ pub fn live(prop: &str) -> Option<i64> {
 }
 
 pub fn version() -> String {
-    format!("{} (rustudio)", env!("CARGO_PKG_VERSION"))
+    let product_name = if cfg!(target_os = "android") { "Mobile Studio" } else { "rustudio" };
+    format!("{} ({product_name})", env!("CARGO_PKG_VERSION"))
 }
 
 /// What a row shows in its value column.
@@ -1190,7 +1191,8 @@ impl Dialog {
         if page == "Rendering" {
             ui.horizontal_wrapped(|ui| {
                 ui.label(egui::RichText::new("3D Render Scale, Anti-Aliasing, Quality Presets & Performance Overlay:").small().color(t.text_muted));
-                if ui.button("Open Rustudio Performance →").clicked() {
+                let performance_label = if cfg!(target_os = "android") { "Open Mobile Studio Performance →" } else { "Open Rustudio Performance →" };
+                if ui.button(performance_label).clicked() {
                     self.page = RUSTUDIO_PERF_PAGE;
                 }
             });
