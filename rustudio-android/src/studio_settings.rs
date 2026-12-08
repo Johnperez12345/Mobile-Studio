@@ -973,8 +973,14 @@ impl Dialog {
             .collect();
         let mut visible_rustudio: Vec<usize> = Vec::new();
         for sp in RUSTUDIO_SUBPAGES {
+            if sp.index == MOBILE_STUDIO_FEEDBACK_PAGE && !cfg!(target_os = "android") {
+                continue;
+            }
             let has_match = if sp.index == RUSTUDIO_THEMES_PAGE {
                 self.matches_themes()
+            } else if sp.index == MOBILE_STUDIO_FEEDBACK_PAGE {
+                self.search.is_empty()
+                    || ["feedback", "community", "discord", "mobile studio"].iter().any(|term| term.contains(&self.search.to_lowercase()))
             } else {
                 rustudio_core::rustudio_settings::OPTS
                     .iter()
