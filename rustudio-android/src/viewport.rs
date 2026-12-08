@@ -408,6 +408,30 @@ fn dist_to_segment(p: Pos2, a: Pos2, b: Pos2) -> f32 {
     (a + ab * t - p).length()
 }
 
+/// Bounds one editor pinch frame so a noisy Android touch sample cannot
+/// jump the camera several zoom levels at once.
+fn editor_pinch_notches(zoom_delta: f32) -> f32 {
+    if !zoom_delta.is_finite() || zoom_delta <= 0.0 {
+        return 0.0;
+    }
+    (zoom_delta.ln() / std::f32::consts::LN_2 * mech::PINCH_NOTCHES_PER_DOUBLING)
+        .clamp(-1.25, 1.25)
+}
+
+/// Bounds a single editor two-finger pan sample while preserving its direction.
+fn editor_touch_pan_delta(delta: Vec2) -> Vec2 {
+    const MAX_FRAME_PAN_PT: f32 = 96.0;
+    if !delta.is_finite() {
+        return Vec2::ZERO;
+    }
+    let length = delta.length();
+    if length > MAX_FRAME_PAN_PT {
+        delta * (MAX_FRAME_PAN_PT / length)
+    } else {
+        delta
+    }
+}
+
 /// World-space targets stay valid across mouse movements and camera changes.
 #[derive(Default)]
 pub(crate) struct MarqueeCentres {
@@ -1653,6 +1677,7 @@ impl Editor {
                     }
                 } else {
                     let prefs = crate::studio_settings::camera_prefs();
+                    let notches = editor_pinch_notches(mt.zoom_delta);
                     if notches.abs() > 1e-4 {
                         let ray = self.game.cam.ray(rect, mt.center_pos);
                         let hit = if self.harness.selftest.is_some() {
@@ -1665,7 +1690,7 @@ impl Editor {
                             self.last_zoom = Some((ray.dir, hit));
                         }
                     }
-                    let t = mt.translation_delta;
+                    let t = editor_touch_pan_delta(mt.translation_delta);
                     if t != Vec2::ZERO {
                         self.game.cam.pan(t.x, t.y, &prefs);
                     }
@@ -3964,6 +3989,30 @@ impl<'a> SilhouetteMask<'a> {
         vertical.sort_unstable_by_key(|v| (v.0, v.1));
         horizontal.extend(vertical.into_iter().map(|v| v.2));
         horizontal
+    }
+}
+
+#[cfg(test)]
+mod editor_touch_camera_tests {
+    use super::*;
+
+    #[test]
+    fn pinch_zoom_rejects_invalid_and_caps_single_frame_jumps() {
+        assert_eq!(editor_pinch_notches(f32::NAN), 0.0);
+        assert_eq!(editor_pinch_notches(f32::INFINITY), 0.0);
+        assert_eq!(editor_pinch_notches(0.0), 0.0);
+        assert_eq!(editor_pinch_notches(1.0), 0.0);
+        assert_eq!(editor_pinch_notches(1e12), 1.25);
+        assert_eq!(editor_pinch_notches(1e-12), -1.25);
+    }
+
+    #[test]
+    fn two_finger_pan_is_finite_and_preserves_direction() {
+        assert_eq!(editor_touch_pan_delta(Vec2::new(f32::NAN, 1.0)), Vec2::ZERO);
+        assert_eq!(editor_touch_pan_delta(Vec2::new(30.0, 40.0)), Vec2::new(30.0, 40.0));
+        let capped = editor_touch_pan_delta(Vec2::new(300.0, 400.0));
+        assert!((capped.length() - 96.0).abs() < 1e-4);
+        assert!(capped.x > 0.0 && capped.y > 0.0);
     }
 }
 
