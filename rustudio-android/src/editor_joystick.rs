@@ -50,8 +50,9 @@ pub const MOBILE_FLY_SPEED_SCALE: f32 = 0.28;
 /// drops a spurious spike.
 pub const MAX_LOOK_JUMP_PT: f32 = 160.0;
 /// Minimum finger travel (in points) before a right-side touch is treated as
-/// camera rotation rather than a tap/selection.
-pub const LOOK_DRAG_SLOP_PT: f32 = 3.0;
+/// camera rotation rather than a tap/selection. A slightly wider threshold on
+/// touch screens filters finger jitter so taps do not unexpectedly orbit the camera.
+pub const LOOK_DRAG_SLOP_PT: f32 = 6.0;
 
 /// Persistent user settings for the Edit-mode virtual joystick and touch look.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
@@ -1055,6 +1056,44 @@ mod tests {
         assert!(!look.is_rotating());
         assert!(!look.is_tracking());
         assert!(!look.consumed_tap());
+    }
+
+    #[test]
+    fn touch_look_ignores_small_finger_jitter_before_camera_rotation() {
+        let cfg = enabled_config();
+        let vp = landscape_viewport();
+        let mut look = TouchLookController::new();
+        let start = Pos2::new(640.0, 280.0);
+
+        assert_eq!(
+            look.handle_touch(TouchId(41), TouchPhase::Start, start, vp, false, 1, &cfg),
+            Vec2::ZERO
+        );
+        assert_eq!(
+            look.handle_touch(
+                TouchId(41),
+                TouchPhase::Move,
+                start + EguiVec2::new(4.0, 0.0),
+                vp,
+                false,
+                1,
+                &cfg,
+            ),
+            Vec2::ZERO
+        );
+        assert!(!look.is_rotating(), "small finger jitter must not rotate the camera");
+
+        let delta = look.handle_touch(
+            TouchId(41),
+            TouchPhase::Move,
+            start + EguiVec2::new(8.0, 0.0),
+            vp,
+            false,
+            1,
+            &cfg,
+        );
+        assert_eq!(delta, Vec2::new(4.0, 0.0));
+        assert!(look.is_rotating(), "deliberate drag should rotate the camera");
     }
 
     #[test]
