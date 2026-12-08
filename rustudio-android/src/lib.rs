@@ -1470,8 +1470,13 @@ pub fn run() -> eframe::Result<()> {
         width: 64,
         height: 64,
     };
+    // Keep desktop branding unchanged; the Android fork is Mobile Studio.
+    #[cfg(target_os = "android")]
+    let app_display_name = "Mobile Studio";
+    #[cfg(not(target_os = "android"))]
+    let app_display_name = "rustudio";
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("rustudio")
+        .with_title(app_display_name)
         .with_app_id("rustudio")
         .with_inner_size(size)
         .with_icon(icon);
@@ -1546,7 +1551,7 @@ pub fn run() -> eframe::Result<()> {
     let r = native_loop::run("rustudio", options, create);
     #[cfg(target_os = "android")]
     let r = eframe::run_native(
-        "rustudio",
+        "Mobile Studio",
         options,
         Box::new(move |cc| create(cc).map(|a| a as Box<dyn eframe::App>)),
     );
