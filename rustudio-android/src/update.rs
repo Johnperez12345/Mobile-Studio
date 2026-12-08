@@ -17,7 +17,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// GitHub's latest release: never a draft or a pre-release, so a stable
 /// build is only ever offered stable releases.
-const FEED: &str = "https://api.github.com/repos/GoyDevv/Rustudio-Android/releases/latest";
+const FEED: &str = "https://api.github.com/repos/Johnperez12345/Mobile Studio-AI-Edition/releases/latest";
 const SNOOZE: Duration = Duration::from_secs(12 * 3600);
 
 #[derive(Clone)]
@@ -254,7 +254,7 @@ impl Updater {
                 let bg_resp = ui.allocate_rect(screen, Sense::click_and_drag());
                 ui.painter().rect_filled(bg_resp.rect, 0.0, pal.canvas);
 
-                // Top-left Rustudio brand lockup (own bundled app icon + bold "rustudio").
+                // Top-left Mobile Studio brand lockup (own bundled app icon + bold "rustudio").
                 let brand_pos = screen.min + Vec2::new(18.0, 14.0);
                 let brand_rect = egui::Rect::from_min_size(brand_pos, Vec2::new(180.0, 28.0));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(brand_rect), |ui| {
@@ -291,7 +291,7 @@ impl Updater {
                                 ui.set_width(card_w);
                                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 0.0);
 
-                                // Centered Rustudio app icon.
+                                // Centered Mobile Studio app icon.
                                 crate::icons::logo(ui, 52.0);
                                 ui.add_space(14.0);
 
@@ -299,12 +299,12 @@ impl Updater {
                                 let (heading, subtitle, heading_col) = match &stage {
                                     Stage::Available(_) => (
                                         "Update Available",
-                                        "A new version of Rustudio is ready to install.",
+                                        "A new version of Mobile Studio is ready to install.",
                                         pal.text,
                                     ),
                                     Stage::Downloading(_) => (
                                         "Downloading Update",
-                                        "Downloading the latest version of Rustudio…",
+                                        "Downloading the latest version of Mobile Studio…",
                                         pal.text,
                                     ),
                                     Stage::Installed(_) => (
@@ -312,7 +312,7 @@ impl Updater {
                                         if cfg!(target_os = "android") {
                                             "Download complete — follow the Android installer prompt."
                                         } else {
-                                            "Restart Rustudio to finish installing the update."
+                                            "Restart Mobile Studio to finish installing the update."
                                         },
                                         pal.text,
                                     ),
@@ -357,7 +357,7 @@ impl Updater {
                                             ui.vertical(|ui| {
                                                 ui.spacing_mut().item_spacing.y = 3.0;
                                                 ui.label(
-                                                    RichText::new(format!("Rustudio {}", rel.version))
+                                                    RichText::new(format!("Mobile Studio {}", rel.version))
                                                         .size(16.0)
                                                         .strong()
                                                         .color(pal.text),
@@ -536,7 +536,7 @@ impl Updater {
                                         // Keep download uninterrupted; show subtle status pill.
                                         ui.add_space(4.0);
                                         ui.label(
-                                            RichText::new("Please keep Rustudio open while downloading…")
+                                            RichText::new("Please keep Mobile Studio open while downloading…")
                                                 .size(12.0)
                                                 .color(pal.text_muted),
                                         );
@@ -669,7 +669,7 @@ fn agent() -> ureq::Agent {
             .timeout_per_read(Some(Duration::from_secs(60)))
             .max_idle_connections_per_host(rustudio_account::http::MAX_IDLE_CONNECTIONS_PER_HOST)
             .max_idle_connections(rustudio_account::http::MAX_IDLE_CONNECTIONS)
-            .user_agent(concat!("rustudio/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("mobile-studio/", env!("CARGO_PKG_VERSION")))
             .build(),
     )
 }
@@ -937,7 +937,7 @@ fn check() -> Result<Option<Release>, String> {
     };
     Ok(Some(Release {
         version: tag.trim_start_matches('v').to_string(),
-        page: feed["html_url"].as_str().unwrap_or("https://github.com/GoyDevv/Rustudio-Android/releases").to_string(),
+        page: feed["html_url"].as_str().unwrap_or("https://github.com/GoyDevv/Mobile Studio-Android/releases").to_string(),
         asset,
         asset_size,
         notes,

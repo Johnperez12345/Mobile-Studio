@@ -1,41 +1,38 @@
-# Rustudio AI Edition
+# Mobile Studio
 
-An Android-focused community edition/fork of [Rustudio Android](https://github.com/GoyDevv/Rustudio-Android), maintained in this repository.
+**A mobile-first Roblox experience editor for Android.**
 
-> **Project status:** Active development. Android touch controls and viewport interaction are being improved. Builds are automated with GitHub Actions; please check the latest workflow result before installing a build.
+Mobile Studio is a touch-focused Android build for creating, editing, testing, and managing Roblox places and models directly on a phone or tablet.
 
-## Highlights
+> Project status: Active development. Mobile controls, viewport interaction, touch-friendly tools, and the Android experience are being improved before the first public release.
+
+## Features
 
 - Android ARM64 APK build workflow
-- Touch-friendly 3D transform gizmo hit areas
-- Improved touch-drag threshold to reduce accidental camera movement
-- Stabilized two-finger editor camera pan and pinch zoom
-- More visible Move, Rotate, and Scale gizmo strokes on Android
+- Roblox place and model editing (.rbxl, .rbxlx, .rbxm, .rbxmx)
+- Touch-friendly Move, Rotate, and Scale tools
+- Two-finger camera pan and pinch-to-zoom
+- Explorer, Properties, Output, Toolbox, and script editing
+- Local Play testing with Luau, physics, characters, and GUIs
+- Roblox account and cloud experience workflows
 
 ## Download
 
-1. Open the [Releases](https://github.com/Johnperez12345/Rustudio-AI-Edition/releases) page.
-2. Download the latest APK asset attached to the newest release.
-3. On Android, allow installation from the source you used to download the APK if prompted.
-4. Install and launch the app.
+Public releases will be published on the [Mobile Studio Releases](https://github.com/Johnperez12345/Rustudio-AI-Edition/releases) page when the Android build and installation/update signing are ready.
 
-**Important:** A successful GitHub Actions build is not the same as a published release. If no release is available yet, check [Actions](https://github.com/Johnperez12345/Rustudio-AI-Edition/actions/workflows/rustudio-android-apk.yml) for the latest successful APK build and its artifact. Actions artifacts may require a GitHub sign-in and are temporary; Releases are the preferred way to distribute APKs publicly.
+Until then, follow the [Android APK build workflow](https://github.com/Johnperez12345/Rustudio-AI-Edition/actions/workflows/rustudio-android-apk.yml). Successful workflow builds are test artifacts, not stable public releases.
 
 ## Build from source
 
-The Android project is located in `rustudio-android/`.
+The Android project is in rustudio-android/. The workspace is rustudio-android/Cargo.toml and the Android app crate is rustudio-android/crates/rustudio-android.
 
-- Workspace: `rustudio-android/Cargo.toml`
-- Android app crate: `rustudio-android/crates/rustudio-android`
-- Upstream project: [GoyDevv/Rustudio-Android](https://github.com/GoyDevv/Rustudio-Android)
+Run the **Mobile Studio Android APK** workflow from the repository Actions tab, or push a change to Android source to trigger a build.
 
-To build an APK, open the repository's **Actions** tab and run the **Rustudio Android APK** workflow, or push a change that triggers that workflow. Review the workflow file and upstream build instructions for required dependencies and exact build steps.
+## Upstream source and license
 
-## Source and license
+Mobile Studio is an independently maintained community build based on the open-source [Rustudio Android project](https://github.com/GoyDevv/Rustudio-Android). The underlying source declares GPL-3.0-or-later. See rustudio-android/LICENSE and retain applicable notices when redistributing modified builds.
 
-The Android source is based on the upstream Rustudio Android project. The upstream source declares **GPL-3.0-or-later**; see the included `rustudio-android/LICENSE` and preserve applicable license notices when redistributing modified builds.
-
-This repository's changes should be reviewed together with the upstream source and license before redistribution. If you distribute binaries, make the corresponding source code and required GPL materials available under the license terms.
+This project is not affiliated with or endorsed by Roblox Corporation.
 
 ## Credits
 
@@ -43,16 +40,6 @@ This repository's changes should be reviewed together with the upstream source a
 
 **TikTok:** [@johngalias3](https://www.tiktok.com/@johngalias3)
 
-Thanks for checking out Rustudio AI Edition and supporting the project!
-
 ## Contributing
 
-Bug reports and improvements are welcome. Please include:
-- Android device model and Android version
-- Steps to reproduce the issue
-- Screenshots or a short screen recording when useful
-- Relevant GitHub Actions run link for build failures
-
-## Disclaimer
-
-This is an independent community fork and is not presented as an official release by the upstream project. Use builds at your own discretion.
+Bug reports and improvements are welcome. Please include your Android device model, Android version, reproduction steps, and screenshots or a screen recording when useful.
