@@ -3,7 +3,7 @@
 Zero-credit-card **Vercel Serverless** MCP Relay and ChatGPT Connect Code bridge for **Mobile Studio**.
 
 It gives every Mobile Studio user:
-- A **permanent HTTPS MCP URL** (`https://<your-app>.vercel.app/api/mcp/<key>`) that works in **Claude** (Mobile / Web / Desktop) and **ChatGPT Connectors** even when the underlying phone tunnel URL changes.
+- A **permanent HTTPS MCP URL** (`https://<your-app>.vercel.app/api/mcp/<key>`) that works with **MCP-compatible clients** that support custom remote Streamable HTTP MCP servers (including Claude, Gemini, Grok, and Mistral where custom connectors are available) even when the underlying phone tunnel URL changes. ChatGPT uses the separate OpenAPI bridge below.
 - A **Connect Code bridge** (`/api/gpt/openapi.json` + `/api/gpt/call`) for a **ChatGPT Custom GPT** ("Mobile Studio Companion").
 
 Built with zero runtime npm dependencies—plain TypeScript + native `fetch` talking directly to **Upstash Redis REST** (with an automatic in-memory `Map` fallback for local/quick testing).
