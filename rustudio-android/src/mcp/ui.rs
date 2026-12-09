@@ -35,7 +35,7 @@ enum ClientGuide {
 const GREEN: Color32 = Color32::from_rgb(72, 199, 116);
 const COPY_FEEDBACK_DURATION: Duration = Duration::from_millis(1800);
 
-/// Where this rustudio binary is (for the stdio command).
+/// Where this Mobile Studio binary is (for the stdio command).
 fn exe() -> String {
     std::env::current_exe()
         .map(|p| p.display().to_string())
@@ -74,12 +74,12 @@ pub fn snippets(url: &str, token: Option<&str>) -> Snippets {
         http["headers"] = h;
     }
     Snippets {
-        claude_http: format!("claude mcp add --scope user --transport http rustudio {url}{header}"),
-        claude_stdio: format!("claude mcp add --scope user rustudio -- {} mcp", shell_quote(&exe)),
-        json_http: serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "rustudio": http } }))
+        claude_http: format!("claude mcp add --scope user --transport http mobile-studio {url}{header}"),
+        claude_stdio: format!("claude mcp add --scope user mobile-studio -- {} mcp", shell_quote(&exe)),
+        json_http: serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "mobile-studio": http } }))
             .unwrap_or_default(),
         json_stdio: serde_json::to_string_pretty(
-            &serde_json::json!({ "mcpServers": { "rustudio": { "command": exe, "args": ["mcp"] } } }),
+            &serde_json::json!({ "mcpServers": { "mobile-studio": { "command": exe, "args": ["mcp"] } } }),
         )
         .unwrap_or_default(),
     }
@@ -282,7 +282,7 @@ impl Editor {
         let at = egui::pos2(at.x.min(ctx.content_rect().right() - 8.0), at.y);
         let max_w = (ctx.content_rect().width() - 16.0).clamp(300.0, 600.0);
         let max_h = (ctx.content_rect().height() - 68.0).clamp(260.0, 780.0);
-        egui::Window::new("MCP Studio Bridge")
+        egui::Window::new("Mobile Studio MCP")
             .id(egui::Id::new("mcp_panel"))
             .order(egui::Order::Foreground)
             .open(&mut open)
@@ -766,10 +766,10 @@ impl Editor {
                             status_pill(ui, "1", alpha_tint(t.accent, 36), t.accent);
                             ui.vertical(|ui| {
                                 ui.label(RichText::new("Name").small().color(t.text_dim));
-                                ui.label(RichText::new("Rustudio").monospace().strong().color(t.text));
+                                ui.label(RichText::new("Mobile Studio").monospace().strong().color(t.text));
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                copy_button(ui, t, "claude_name", "Copy", "Rustudio", false);
+                                copy_button(ui, t, "claude_name", "Copy", "Mobile Studio", false);
                             });
                         });
                     });
@@ -794,7 +794,7 @@ impl Editor {
                 }
                 ClientGuide::ChatGpt => {
                     ui.label(
-                        RichText::new("Connect Rustudio to ChatGPT either as a native MCP Connector or via the Rustudio Custom GPT:")
+                        RichText::new("Connect Mobile Studio to ChatGPT either as a native MCP Connector or via the Mobile Studio Custom GPT:")
                             .small()
                             .color(t.text_muted),
                     );
@@ -821,7 +821,7 @@ impl Editor {
                     sub_box_frame(t).show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.vertical(|ui| {
-                                ui.label(RichText::new("Rustudio Custom GPT").size(12.5).strong().color(t.text));
+                                ui.label(RichText::new("Mobile Studio Custom GPT").size(12.5).strong().color(t.text));
                                 ui.label(
                                     RichText::new("Paste your 100-character Connect Code directly into the chat.")
                                         .small()
