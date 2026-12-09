@@ -921,7 +921,7 @@ impl Editor {
             .id_salt("mcp_snip_claude_stdio")
             .show(ui, |ui| {
                 ui.label(
-                    RichText::new("Finds any open Rustudio window automatically (recommended on desktop).")
+                    RichText::new("Finds any open Mobile Studio window automatically (recommended on desktop).")
                         .small()
                         .color(t.text_dim),
                 );
@@ -935,7 +935,7 @@ impl Editor {
                         .min_size(Vec2::new(0.0, 26.0));
                     if ui.add(add_btn).on_hover_text(&sn.claude_stdio).clicked() {
                         let r = std::process::Command::new("claude")
-                            .args(["mcp", "add", "--scope", "user", "rustudio", "--", &exe(), "mcp"])
+                            .args(["mcp", "add", "--scope", "user", "mobile-studio", "--", &exe(), "mcp"])
                             .output();
                         let msg = match r {
                             Ok(o) if o.status.success() => {
@@ -1109,7 +1109,7 @@ impl Editor {
             if !self.mcp.settings.require_token {
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("Without a token, any program on this device can control Rustudio.")
+                    RichText::new("Without a token, any program on this device can control Mobile Studio.")
                         .small()
                         .color(t.warning),
                 );
@@ -1182,7 +1182,7 @@ impl Editor {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("All calls are currently allowed until Rustudio closes.")
+                        RichText::new("All calls are currently allowed until Mobile Studio closes.")
                             .small()
                             .color(t.warning),
                     );
@@ -1420,13 +1420,13 @@ mod tests {
         let s = super::snippets("http://127.0.0.1:44755/mcp", Some("abc"));
         assert!(
             s.claude_http
-                .contains("--transport http rustudio http://127.0.0.1:44755/mcp --header \"Authorization: Bearer abc\""),
+                .contains("--transport http mobile-studio http://127.0.0.1:44755/mcp --header \"Authorization: Bearer abc\""),
             "{}",
             s.claude_http
         );
         assert!(s.claude_stdio.ends_with(" mcp") && s.claude_stdio.contains("-- "));
         let j: serde_json::Value = serde_json::from_str(&s.json_http).unwrap();
-        assert_eq!(j["mcpServers"]["rustudio"]["headers"]["Authorization"], "Bearer abc");
+        assert_eq!(j["mcpServers"]["mobile-studio"]["headers"]["Authorization"], "Bearer abc");
         let n = super::snippets("http://x/mcp", None);
         assert!(!n.claude_http.contains("--header"));
         assert_eq!(super::shell_quote("/a b/c"), "'/a b/c'");
