@@ -1825,10 +1825,22 @@ impl Editor {
     }
 
     pub(crate) fn insert_model_file_into(&mut self, path: PathBuf, explicit_parent: Option<Ref>) {
+        // Route known 3D formats before reading. Previously this path read the
+        // entire file just to detect its format, then import_3d_file read it
+        // again while the first Vec was still alive — doubling peak RAM on phones.
+        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+        if matches!(extension.as_str(), "glb" | "gltf" | "obj" | "fbx" | "stl" | "ply" | "mesh" | "zip") {
+            self.import_3d_file(path);
+            return;
+        }
+
         match std::fs::read(&path) {
             Ok(bytes) => {
                 let fmt = Self::detect_model_format(&path, &bytes);
                 if matches!(fmt, "glb" | "gltf" | "obj" | "fbx" | "stl" | "ply" | "mesh" | "zip") {
+                    // Content-sniffed 3D files need a second read in the importer;
+                    // release this buffer first so both copies never coexist.
+                    drop(bytes);
                     self.import_3d_file(path);
                     return;
                 }
@@ -2031,6 +2043,10 @@ impl Editor {
         };
         let fmt = Self::detect_model_format(&path, &bytes);
         if matches!(fmt, "rbxm" | "rbxmx" | "rbxl" | "rbxlx") {
+            // insert_model_file_into owns the Roblox DOM decode path. Drop the
+            // sniffing buffer before it reads the file so large models do not
+            // keep two full byte buffers resident at once.
+            drop(bytes);
             self.insert_model_file_into(path, None);
             return;
         }
