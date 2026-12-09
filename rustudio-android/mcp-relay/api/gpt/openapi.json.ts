@@ -77,9 +77,9 @@ export default function handler(
       "/api/gpt/call": {
         post: {
           operationId: "callTool",
-          summary: "Call a Rustudio MCP tool",
+          summary: "Call a Mobile Studio MCP tool",
           description:
-            "Executes a named MCP tool on the user's live Rustudio Android instance with JSON arguments. Also accepts action='list_tools'.",
+            "Executes a named MCP tool on the user's live Mobile Studio instance with JSON arguments. Also accepts action='list_tools'.",
           requestBody: {
             required: true,
             content: {
@@ -124,7 +124,7 @@ export default function handler(
             connectCode: {
               type: "string",
               description:
-                "The user's 32-128 character Mobile Studio Connect Code from Rustudio MCP Settings.",
+                "The user's 32-128 character Mobile Studio Connect Code from Mobile Studio MCP Settings.",
             },
             action: {
               type: "string",
@@ -141,7 +141,7 @@ export default function handler(
             connectCode: {
               type: "string",
               description:
-                "The user's 32-128 character Mobile Studio Connect Code from Rustudio MCP Settings.",
+                "The user's 32-128 character Mobile Studio Connect Code from Mobile Studio MCP Settings.",
             },
             action: {
               type: "string",
