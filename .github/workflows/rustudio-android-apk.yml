@@ -1,3 +1,4 @@
+# Rebuild after release-signing secrets are configured.
 name: Mobile Studio Android APK
 
 on:
