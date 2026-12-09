@@ -1044,7 +1044,7 @@ impl Picker {
                                         .show(ui, |ui| {
                                             ui.spacing_mut().item_spacing.y = 2.0;
                                             let btn_w = (sidebar_w - 14.0).min(ui.available_width()).max(72.0);
-                                            // Find most specific matching root so "Imported" highlights instead of "Rustudio".
+                                            // Find most specific matching root so "Imported" highlights instead of "Mobile Studio".
                                             let active_idx = roots
                                                 .iter()
                                                 .enumerate()
