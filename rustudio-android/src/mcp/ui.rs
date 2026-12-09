@@ -885,7 +885,7 @@ impl Editor {
                             status_pill(ui, "3", alpha_tint(t.accent, 36), t.accent);
                             ui.vertical(|ui| {
                                 ui.label(RichText::new("MCP server URL").small().color(t.text_dim));
-                                ui.label(RichText::new(&masked_url).monospace().size(11.0).color(t.text).wrap());
+                                ui.add(egui::Label::new(RichText::new(&masked_url).monospace().size(11.0).color(t.text)).wrap());
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 copy_button(ui, t, "gemini_url", "Copy Permanent URL", &perm_url, true);
