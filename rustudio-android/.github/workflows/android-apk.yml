@@ -381,7 +381,7 @@ jobs:
               if not existing:
                   provider_el = ET.SubElement(app_el, "provider", {
                       a_name: provider_cls,
-                      f"{{{ANDROID_NS}}}authorities": "com.logosforgestudios.rustudio.documents",
+                      f"{{{ANDROID_NS}}}authorities": "com.officialyukz.mobilestudio.documents",
                       f"{{{ANDROID_NS}}}exported": "true",
                       f"{{{ANDROID_NS}}}grantUriPermissions": "true",
                       f"{{{ANDROID_NS}}}permission": "android.permission.MANAGE_DOCUMENTS",
