@@ -163,7 +163,7 @@ jobs:
           zip -q -j "$apk" "$dex"
 
           aligned="${apk%.apk}-aligned.apk"
-          signed="${apk%.apk}-installable.apk"
+          signed="${apk%/*}/mobile-studio-installable.apk"
           "$tools/zipalign" -f -p 4 "$apk" "$aligned"
 
           # Temporary CI signing key for installation/testing.
