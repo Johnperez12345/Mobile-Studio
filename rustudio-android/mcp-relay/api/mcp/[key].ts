@@ -208,20 +208,36 @@ export default async function handler(
 
     const contentType = upstream.headers.get("content-type");
     const responseSummary: Record<string, unknown> = {};
-    if (rpcMethod === "tools/call" && contentType?.toLowerCase().includes("application/json")) {
+    if (
+      (rpcMethod === "tools/call" || rpcMethod === "tools/list") &&
+      contentType?.toLowerCase().includes("application/json")
+    ) {
       try {
         const payload = await upstream.clone().json() as {
-          result?: { isError?: unknown; content?: unknown; structuredContent?: unknown };
+          result?: {
+            isError?: unknown;
+            content?: unknown;
+            structuredContent?: unknown;
+            tools?: unknown;
+          };
           error?: { code?: unknown; message?: unknown };
         };
         const result = payload?.result;
         responseSummary.hasResult = Boolean(result);
-        responseSummary.isError = result?.isError === true;
-        responseSummary.contentItems = Array.isArray(result?.content) ? result.content.length : 0;
-        responseSummary.contentTypes = Array.isArray(result?.content)
-          ? result.content.map((item: any) => typeof item?.type === "string" ? item.type : "unknown").slice(0, 12)
-          : [];
-        responseSummary.hasStructuredContent = result?.structuredContent !== undefined;
+        if (rpcMethod === "tools/call") {
+          responseSummary.isError = result?.isError === true;
+          responseSummary.contentItems = Array.isArray(result?.content) ? result.content.length : 0;
+          responseSummary.contentTypes = Array.isArray(result?.content)
+            ? result.content.map((item: any) => typeof item?.type === "string" ? item.type : "unknown").slice(0, 12)
+            : [];
+          responseSummary.hasStructuredContent = result?.structuredContent !== undefined;
+        } else if (rpcMethod === "tools/list") {
+          const tools = Array.isArray(result?.tools) ? result.tools : [];
+          responseSummary.toolCount = tools.length;
+          responseSummary.toolNames = tools
+            .map((tool: any) => typeof tool?.name === "string" ? tool.name : "unknown")
+            .slice(0, 60);
+        }
         if (payload?.error) {
           responseSummary.jsonRpcErrorCode = payload.error.code;
           responseSummary.jsonRpcErrorMessage = String(payload.error.message ?? "").slice(0, 180);
