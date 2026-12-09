@@ -260,7 +260,7 @@ impl ChangelogScreen {
                         crate::icons::logo(ui, 44.0);
                         ui.add_space(10.0);
                         ui.label(
-                            RichText::new(format!("What's New in Rustudio {}", release.version))
+                            RichText::new(format!("What's New in Mobile Studio {}", release.version))
                                 .size(24.0)
                                 .strong()
                                 .color(pal.text),
