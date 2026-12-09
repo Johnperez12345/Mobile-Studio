@@ -30,6 +30,7 @@ enum ClientGuide {
     Claude,
     ChatGpt,
     Gemini,
+    Grok,
     CliJson,
 }
 
@@ -730,6 +731,7 @@ impl Editor {
                     (ClientGuide::Claude, "Claude (Mobile / Web)"),
                     (ClientGuide::ChatGpt, "ChatGPT"),
                     (ClientGuide::Gemini, "Gemini"),
+                    (ClientGuide::Grok, "Grok"),
                     (ClientGuide::CliJson, "CLI / Cursor / JSON"),
                 ] {
                     let active = guide == g;
@@ -912,6 +914,79 @@ impl Editor {
                     ui.add_space(8.0);
                     ui.label(
                         RichText::new("Availability note: Google's custom MCP apps currently require an eligible personal Google Account, age 18+, English, and US availability. You must add the app from Gemini web first; after linking, it can appear in the Gemini mobile app. If Connected Apps or Custom apps is missing, the feature is not enabled for your account or region yet.")
+                            .small()
+                            .color(t.warning),
+                    );
+                }
+                ClientGuide::Grok => {
+                    ui.label(
+                        RichText::new("Connect Mobile Studio to Grok with a custom MCP connector. The public HTTPS Permanent URL contains your private connection code, so treat it like a password.")
+                            .small()
+                            .color(t.text_muted),
+                    );
+                    ui.add_space(8.0);
+
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "1", alpha_tint(t.accent, 36), t.accent);
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new("Open Grok Connectors").small().color(t.text_dim));
+                                ui.label(RichText::new("grok.com/connectors → New Connector → Custom").strong().color(t.text));
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let btn = egui::Button::new(RichText::new("Open Grok").size(11.5).color(t.text))
+                                    .fill(t.pill_bg)
+                                    .stroke(Stroke::new(1.0, t.border))
+                                    .corner_radius(CornerRadius::same(6));
+                                if ui.add(btn).clicked() {
+                                    ui.ctx().open_url(egui::OpenUrl {
+                                        url: "https://grok.com/connectors".into(),
+                                        new_tab: true,
+                                    });
+                                }
+                            });
+                        });
+                    });
+
+                    ui.add_space(6.0);
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "2", alpha_tint(t.accent, 36), t.accent);
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new("Connector name").small().color(t.text_dim));
+                                ui.label(RichText::new("Mobile Studio").monospace().strong().color(t.text));
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                copy_button(ui, t, "grok_name", "Copy Name", "Mobile Studio", false);
+                            });
+                        });
+                    });
+
+                    ui.add_space(6.0);
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "3", alpha_tint(t.accent, 36), t.accent);
+                            ui.label(RichText::new("MCP server URL").small().color(t.text_dim));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                copy_button(ui, t, "grok_url", "Copy Permanent URL", &perm_url, true);
+                            });
+                        });
+                        ui.add_space(4.0);
+                        ui.add(
+                            egui::Label::new(RichText::new(&masked_url).monospace().size(11.0).color(t.text))
+                                .wrap(),
+                        );
+                    });
+
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new("4 · Add the connector, complete any authentication prompt, then start a Grok chat and ask it to inspect Mobile Studio's available tools. The connector should discover the MCP tools automatically.")
+                            .small()
+                            .color(t.text_muted),
+                    );
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new("Security: never share your full Permanent URL or Connect Code. If it is exposed, rotate the connection code in Mobile Studio and reconnect Grok. Business and Enterprise workspaces may require an admin to provision custom connectors first.")
                             .small()
                             .color(t.warning),
                     );
@@ -1290,7 +1365,7 @@ impl Editor {
                     ui.add_space(12.0);
                     ui.label(RichText::new("No MCP activity yet").size(13.5).strong().color(t.text_muted));
                     ui.label(
-                        RichText::new("Tool calls from Claude, ChatGPT, Gemini, or CLI clients will appear here in real time.")
+                        RichText::new("Tool calls from Claude, ChatGPT, Gemini, Grok, or CLI clients will appear here in real time.")
                             .small()
                             .color(t.text_dim),
                     );
