@@ -1981,24 +1981,12 @@ fn upload_asset_with_data(
         let detail = error_message(&body).unwrap_or(body);
         Err(error(format!("HTTP {status}: {}", detail.trim())))
     };
-    // Open Cloud v1 uploads of serialized Roblox Models become Packages. The
-    // Explorer "Save to Roblox" workflow must create a regular Model instead,
-    // so use Roblox Studio's compatible Upload.ashx route and surface its error
-    // rather than silently falling back to a Package that cannot be distributed
-    // by accounts without package-distribution authorization.
+    // Roblox retired Data/Upload.ashx in April 2026. Use the supported Open
+    // Cloud Assets API for serialized Models. Roblox currently stores Models
+    // uploaded through this API as Packages; package distribution permissions
+    // are controlled by Roblox and are separate from whether the upload succeeds.
     if asset_type.eq_ignore_ascii_case("Mesh") {
         return upload_mesh_legacy_at(session, data_base, display_name, description, group_id, bytes);
-    }
-    if asset_type.eq_ignore_ascii_case("Model")
-        && matches!(mime, "model/x-rbxm" | "model/x-rbxmx" | "application/octet-stream")
-    {
-        return upload_model_legacy_at(session, data_base, display_name, description, group_id, bytes)
-            .map_err(|legacy_err| {
-                error(format!(
-                    "Model upload failed through Roblox's standard Model upload route: {}. Mobile Studio did not convert it into a Package.",
-                    legacy_err.0
-                ))
-            });
     }
     let url = format!("{apis}{ASSETS_PATH}");
     let (status, text) = session
@@ -4265,21 +4253,27 @@ mod tests {
     }
 
     #[test]
-    fn upload_model_uses_legacy_upload_ashx_with_roblox_wininet_user_agent() {
+    fn upload_model_uses_supported_open_cloud_assets_api() {
         let server = MockServer::start(Arc::new(|req: &MockRequest| {
             assert_eq!(req.method, "POST");
-            assert!(req.path.starts_with("/data/Data/Upload.ashx?"));
-            assert!(req.path.contains("type=Model"));
-            assert!(req.path.contains("name=Starter%20Kit"));
-            assert!(req.path.contains("groupId=1234"));
-            assert_eq!(req.header("user-agent"), Some("Roblox/WinInet"));
-            assert_eq!(req.header("content-type"), Some("application/octet-stream"));
-            assert_eq!(req.body.as_slice(), b"<roblox!model>");
-            MockReply {
-                status: 200,
-                headers: vec![("Content-Type".into(), "text/plain".into())],
-                body: b"44556677".to_vec(),
-            }
+            assert_eq!(req.path, "/apis/assets/user-auth/v1/assets");
+            let body_str = String::from_utf8_lossy(&req.body);
+            let json_start = body_str
+                .find("Content-Type: application/json\\r\\n\\r\\n")
+                .expect("multipart request part")
+                + "Content-Type: application/json\\r\\n\\r\\n".len();
+            let json_end = body_str[json_start..]
+                .find("\\r\\n--")
+                .map(|i| json_start + i)
+                .expect("multipart boundary");
+            let payload: Value = serde_json::from_str(&body_str[json_start..json_end]).expect("request json");
+            assert_eq!(payload["assetType"], "Model");
+            assert_eq!(payload["displayName"], "Starter Kit");
+            assert_eq!(payload["description"], "Published model");
+            assert_eq!(payload["creationContext"]["creator"], json!({ "groupId": "1234" }));
+            assert_eq!(payload["creationContext"]["expectedPrice"], 0);
+            assert!(body_str.contains("Starter_Kit.rbxm"));
+            MockReply::json(200, r#"{"done":true,"response":{"assetId":"44556677"}}"#)
         }))
         .unwrap();
 
@@ -4294,22 +4288,21 @@ mod tests {
                 "model/x-rbxm",
                 b"<roblox!model>",
             )
-            .expect("legacy model upload should succeed");
+            .expect("Open Cloud Model upload should succeed");
         assert_eq!(id, 44556677);
         assert_eq!(server.requests().len(), 1);
     }
 
     #[test]
-    fn upload_model_does_not_fall_back_to_package_when_standard_model_upload_fails() {
+    fn upload_model_surfaces_open_cloud_permission_errors() {
         let server = MockServer::start(Arc::new(|req: &MockRequest| {
             assert_eq!(req.method, "POST");
-            assert!(req.path.starts_with("/data/Data/Upload.ashx?"));
-            MockReply::json(403, r#"{"errors":[{"message":"Not authorized"}]}"#)
+            assert_eq!(req.path, "/apis/assets/user-auth/v1/assets");
+            MockReply::json(403, r#"{"message":"Not authorized to distribute packages"}"#)
         }))
         .unwrap();
 
-        let a = api(&server, None);
-        let err = a
+        let err = api(&server, None)
             .upload_asset(
                 "Model",
                 "Simple Part",
@@ -4319,10 +4312,9 @@ mod tests {
                 "model/x-rbxm",
                 b"<roblox!model>",
             )
-            .expect_err("failed standard Model upload must not create a Package");
-        assert!(err.to_string().contains("Model upload failed"));
-        assert!(err.to_string().contains("did not convert it into a Package"));
-        assert_eq!(server.requests().len(), 1, "Open Cloud v1 fallback must not run");
+            .expect_err("Roblox permission errors must be surfaced");
+        assert!(err.to_string().contains("Not authorized to distribute packages"));
+        assert_eq!(server.requests().len(), 1);
     }
 
     #[test]
