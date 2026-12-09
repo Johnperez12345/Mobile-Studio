@@ -1955,10 +1955,20 @@ fn upload_asset_with_data(
         Some(gid) => serde_json::json!({ "groupId": gid.to_string() }),
         None => serde_json::json!({ "userId": session.profile.id.to_string() }),
     };
+    // Older builds prefilled the Explorer model dialog with the former
+    // product name. Correct that exact generated default before it reaches
+    // Roblox, while preserving descriptions the creator actually wrote.
+    let upload_description = if asset_type.eq_ignore_ascii_case("Model")
+        && description == "Published from Rustudio (Model)"
+    {
+        "Published from Mobile Studio (Model)"
+    } else {
+        description
+    };
     let request = serde_json::json!({
         "assetType": wire_asset_type,
         "displayName": display_name,
-        "description": description,
+        "description": upload_description,
         "creationContext": {
             "creator": creator,
             "expectedPrice": 0,
@@ -4269,7 +4279,7 @@ mod tests {
             let payload: Value = serde_json::from_str(&body_str[json_start..json_end]).expect("request json");
             assert_eq!(payload["assetType"], "Model");
             assert_eq!(payload["displayName"], "Starter Kit");
-            assert_eq!(payload["description"], "Published model");
+            assert_eq!(payload["description"], "Published from Mobile Studio (Model)");
             assert_eq!(payload["creationContext"]["creator"], json!({ "groupId": "1234" }));
             assert_eq!(payload["creationContext"]["expectedPrice"], 0);
             assert!(body_str.contains("Starter_Kit.rbxm"));
@@ -4282,7 +4292,7 @@ mod tests {
             .upload_asset(
                 "Model",
                 "Starter Kit",
-                "Published model",
+                "Published from Rustudio (Model)",
                 Some(1234),
                 "Starter_Kit.rbxm",
                 "model/x-rbxm",
