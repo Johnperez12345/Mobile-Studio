@@ -32,7 +32,7 @@ use crate::app::Tab;
 use crate::layout_store::SavedTab;
 
 /// Title-bar height in touch / Android mode (logical points).
-pub const TITLE_BAR_HEIGHT_TOUCH: f32 = 34.0;
+pub const TITLE_BAR_HEIGHT_TOUCH: f32 = 42.0;
 /// Title-bar height in desktop / pointer mode (logical points).
 pub const TITLE_BAR_HEIGHT_DESKTOP: f32 = 28.0;
 /// Maximum pointer travel (in logical points) still treated as a title-bar tap
@@ -371,9 +371,11 @@ impl TitleBarLayout {
     /// Computes deterministic touch- or desktop-sized title-bar hit rectangles.
     pub fn compute(title_rect: Rect, touch_mode: bool) -> Self {
         let narrow = title_rect.width() < 200.0;
-        let close_w = if touch_mode { if narrow { 26.0 } else { 32.0 } } else { if narrow { 22.0 } else { 26.0 } };
-        let dock_w = if touch_mode { if narrow { 38.0 } else { 46.0 } } else { if narrow { 34.0 } else { 40.0 } };
-        let min_w = if touch_mode { if narrow { 26.0 } else { 32.0 } } else { if narrow { 22.0 } else { 26.0 } };
+        // Android touch targets are deliberately wider than desktop controls.
+        // Keep compact windows usable without letting the three actions overlap.
+        let close_w = if touch_mode { if narrow { 30.0 } else { 40.0 } } else { if narrow { 22.0 } else { 26.0 } };
+        let dock_w = if touch_mode { if narrow { 36.0 } else { 48.0 } } else { if narrow { 34.0 } else { 40.0 } };
+        let min_w = if touch_mode { if narrow { 28.0 } else { 36.0 } } else { if narrow { 22.0 } else { 26.0 } };
         let pad_x = 4.0;
         let pad_y = 3.0;
         let gap = 3.0;
@@ -1785,6 +1787,10 @@ mod tests {
         let title_rect = Rect::from_min_size(Pos2::new(100.0, 80.0), Vec2::new(280.0, TITLE_BAR_HEIGHT_TOUCH));
         let layout = TitleBarLayout::compute(title_rect, true);
         let buttons = layout.button_rects();
+        assert_eq!(layout.title_rect.height(), TITLE_BAR_HEIGHT_TOUCH);
+        assert!(layout.close_rect.height() >= 32.0);
+        assert!(layout.dock_rect.height() >= 32.0);
+        assert!(layout.min_rect.height() >= 32.0);
 
         // Small finger jitter (<= 10 pt) on title text counts as a tap.
         let start = Pos2::new(140.0, 96.0);
