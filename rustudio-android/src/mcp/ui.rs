@@ -485,7 +485,7 @@ impl Editor {
                 ui.vertical(|ui| {
                     ui.label(RichText::new("Permanent Cloud Link").size(14.0).strong().color(t.text));
                     ui.label(
-                        RichText::new("Stable HTTPS endpoint & 100-char Connect Code for Claude and ChatGPT.")
+                        RichText::new("Stable HTTPS endpoint & 100-char Connect Code for compatible remote MCP clients.")
                             .small()
                             .color(t.text_dim),
                     );
@@ -602,7 +602,7 @@ impl Editor {
                             .min_size(Vec2::new(0.0, 26.0));
                         if ui
                             .add(regen_btn)
-                            .on_hover_text("Creates a new 100-character secret and invalidates existing Claude & ChatGPT links")
+                            .on_hover_text("Creates a new 100-character secret and invalidates existing remote MCP client links")
                             .clicked()
                         {
                             ui.ctx().data_mut(|d| d.insert_temp(regen_confirm_id, true));
@@ -841,96 +841,28 @@ impl Editor {
                     });
                 }
                 ClientGuide::Gemini => {
-                    ui.label(
-                        RichText::new("Connect Mobile Studio to Gemini as a custom MCP app. IMPORTANT: create the app and use it from Gemini chats signed into the SAME Google account. Google keeps custom apps separate between account profiles.")
-                            .small()
-                            .color(t.warning),
-                    );
-                    ui.add_space(8.0);
-
-                    sub_box_frame(t).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            status_pill(ui, "1", alpha_tint(t.accent, 36), t.accent);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new("Open Gemini on the web").small().color(t.text_dim));
-                                ui.label(RichText::new("gemini.google.com → Settings → Connected Apps").strong().color(t.text));
+                    egui::Frame::new()
+                        .fill(alpha_tint(t.warning, 22))
+                        .stroke(Stroke::new(1.0, alpha_tint(t.warning, 110)))
+                        .corner_radius(CornerRadius::same(8))
+                        .inner_margin(Margin::same(14))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                status_pill(ui, "UNDER MAINTENANCE", alpha_tint(t.warning, 48), t.warning);
+                                ui.label(RichText::new("Gemini connector").strong().color(t.text));
                             });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                let btn = egui::Button::new(RichText::new("Open Gemini").size(11.5).color(t.text))
-                                    .fill(t.pill_bg)
-                                    .stroke(Stroke::new(1.0, t.border))
-                                    .corner_radius(CornerRadius::same(6));
-                                if ui.add(btn).clicked() {
-                                    ui.ctx().open_url(egui::OpenUrl {
-                                        url: "https://gemini.google.com".into(),
-                                        new_tab: true,
-                                    });
-                                }
-                            });
+                            ui.add_space(8.0);
+                            ui.label(
+                                RichText::new("Gemini integration is temporarily disabled while we repair tool discovery and command execution. The connector may appear connected but fail to pass requests to Mobile Studio reliably.")
+                                    .color(t.text),
+                            );
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new("Please use Claude, ChatGPT, Grok, Mistral, or a compatible MCP client for now. Your existing Gemini custom app does not need to be deleted; wait for the next Mobile Studio update before reconnecting.")
+                                    .small()
+                                    .color(t.text_muted),
+                            );
                         });
-                    });
-
-                    ui.add_space(6.0);
-
-                    sub_box_frame(t).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            status_pill(ui, "2", alpha_tint(t.accent, 36), t.accent);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new("Add a custom app").small().color(t.text_dim));
-                                ui.label(RichText::new("Under Custom apps, choose Add a custom app.").color(t.text));
-                            });
-                        });
-                    });
-
-                    ui.add_space(6.0);
-
-                    sub_box_frame(t).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            status_pill(ui, "3", alpha_tint(t.accent, 36), t.accent);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new("MCP server URL").small().color(t.text_dim));
-                                ui.add(egui::Label::new(RichText::new(&masked_url).monospace().size(11.0).color(t.text)).wrap());
-                            });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                copy_button(ui, t, "gemini_url", "Copy Permanent URL", &perm_url, true);
-                            });
-                        });
-                    });
-
-                    ui.add_space(6.0);
-                    sub_box_frame(t).show(ui, |ui| {
-                        ui.label(RichText::new("4 · Name the app").small().color(t.text_dim));
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new("Mobile Studio (not RuStudio)").strong().color(t.text));
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                copy_button(ui, t, "gemini_name", "Copy Name", "Mobile Studio", false);
-                            });
-                        });
-                        ui.label(
-                            RichText::new("If Gemini still shows RuStudio, remove the old RuStudio custom app and create a NEW one named Mobile Studio. Renaming the app in Mobile Studio does not rename an app already saved in Google Gemini.")
-                                .small()
-                                .color(t.warning),
-                        );
-                        ui.add_space(4.0);
-                        ui.label(
-                            RichText::new("ACCOUNT CHECK: compare the /u/number/ part of the Gemini web address. For example, if you created the app under /u/1/, switch Gemini to that SAME Google account before opening the chat. A chat under /u/3/ is a different account and will not see the /u/1/ app.")
-                                .small()
-                                .color(t.warning),
-                        );
-                        ui.add_space(4.0);
-                        ui.label(
-                            RichText::new("After switching to the same Google account and saving the new app, start a NEW Gemini chat, type @Mobile Studio, select the app suggestion, then send: Inspect the open Roblox project and create a dragon model in Workspace using Parts. Confirm that Gemini shows the Mobile Studio app chip before sending.")
-                                .small()
-                                .color(t.text_muted),
-                        );
-                    });
-
-                    ui.add_space(8.0);
-                    ui.label(
-                        RichText::new("Availability note: Google's custom MCP apps currently require an eligible personal Google Account, age 18+, English, and US availability. You must add the app from Gemini web first; after linking, it can appear in the Gemini mobile app. If Connected Apps or Custom apps is missing, the feature is not enabled for your account or region yet.")
-                            .small()
-                            .color(t.warning),
-                    );
                 }
                 ClientGuide::Grok => {
                     ui.label(
