@@ -22,6 +22,10 @@ Public releases will be published on the [Mobile Studio Releases](https://github
 
 Until then, follow the [Android APK build workflow](https://github.com/Johnperez12345/Rustudio-AI-Edition/actions/workflows/rustudio-android-apk.yml). Successful workflow builds are test artifacts, not stable public releases.
 
+## Android release signing
+
+The Android APK workflow supports a persistent release keystore configured through GitHub Actions repository secrets. Keep the keystore and its passwords backed up securely; future APK updates must use the same signing identity. Never commit signing keys or passwords to the repository.
+
 ## Build from source
 
 The Android project is in rustudio-android/. The workspace is rustudio-android/Cargo.toml and the Android app crate is rustudio-android/crates/rustudio-android.
