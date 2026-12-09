@@ -166,8 +166,16 @@ export default async function handler(
 
   const targetUrl = buildUpstreamUrl(record.tunnelUrl, req);
   const controller = new AbortController();
-  const onClose = () => controller.abort();
-  req.on("close", onClose);
+  // IncomingMessage "close" fires when the request body has been consumed,
+  // which is normally before the upstream MCP response arrives. Watching it
+  // aborts valid tool calls. Only cancel upstream work if the client closes
+  // the response connection before we finish writing the response.
+  const onResponseClose = () => {
+    if (!res.writableEnded) {
+      controller.abort();
+    }
+  };
+  res.on("close", onResponseClose);
 
   try {
     const upstream = await fetch(targetUrl, {
@@ -237,6 +245,6 @@ export default async function handler(
       res.end();
     }
   } finally {
-    req.off("close", onClose);
+    res.off("close", onResponseClose);
   }
 }
