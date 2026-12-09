@@ -1,10 +1,10 @@
-# Rustudio MCP Relay
+# Mobile Studio MCP Relay
 
-Zero-credit-card **Vercel Serverless** MCP Relay and ChatGPT Connect Code bridge for **Rustudio Android**.
+Zero-credit-card **Vercel Serverless** MCP Relay and ChatGPT Connect Code bridge for **Mobile Studio**.
 
-It gives every Rustudio Android user:
+It gives every Mobile Studio user:
 - A **permanent HTTPS MCP URL** (`https://<your-app>.vercel.app/api/mcp/<key>`) that works in **Claude** (Mobile / Web / Desktop) and **ChatGPT Connectors** even when the underlying phone tunnel URL changes.
-- A **Connect Code bridge** (`/api/gpt/openapi.json` + `/api/gpt/call`) for a **ChatGPT Custom GPT** ("Rustudio Companion").
+- A **Connect Code bridge** (`/api/gpt/openapi.json` + `/api/gpt/call`) for a **ChatGPT Custom GPT** ("Mobile Studio Companion").
 
 Built with zero runtime npm dependencies—plain TypeScript + native `fetch` talking directly to **Upstash Redis REST** (with an automatic in-memory `Map` fallback for local/quick testing).
 
@@ -28,7 +28,7 @@ Push your repository containing the `mcp-relay/` folder to GitHub (public or pri
    - `UPSTASH_REDIS_REST_TOKEN`
 3. Trigger a **Redeploy** so the serverless functions pick up the new environment variables.
 4. Copy your deployment URL (`https://<your-app>.vercel.app`) and paste it into:
-   - **Rustudio Android → MCP Settings → Relay URL**: `https://<your-app>.vercel.app`
+   - **Mobile Studio → MCP Settings → Relay URL**: `https://<your-app>.vercel.app`
    - **Claude / ChatGPT Connectors**: `https://<your-app>.vercel.app/api/mcp/<your-key>`
    - **ChatGPT Custom GPT → Actions → Import from URL**: `https://<your-app>.vercel.app/api/gpt/openapi.json`
 
@@ -41,7 +41,7 @@ Push your repository containing the `mcp-relay/` folder to GitHub (public or pri
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/api/register` | Register `{ key, tunnelUrl, token? }` (24h TTL). Returns `permanentMcpUrl`, `gptEndpoint`, and `gptOpenApiUrl`. |
-| `DELETE` | `/api/register` | Remove `{ key }` mapping when Rustudio shuts down MCP. |
+| `DELETE` | `/api/register` | Remove `{ key }` mapping when Mobile Studio shuts down MCP. |
 | `POST` / `GET` / `DELETE` | `/api/mcp/<key>` | Permanent Streamable HTTP / SSE MCP proxy (forwards `Mcp-Session-Id`, `Authorization`, and injects `bypass-tunnel-reminder: true`). |
 | `GET` | `/api/gpt/openapi.json` | Dynamically generates the OpenAPI 3.1.0 schema pointing to your deployed Vercel host for ChatGPT Custom GPT Actions. |
 | `POST` | `/api/gpt/call` | ChatGPT Connect Code bridge supporting `{ connectCode, action: "list_tools" }` and `{ connectCode, action: "call_tool", toolName, arguments }`. |
