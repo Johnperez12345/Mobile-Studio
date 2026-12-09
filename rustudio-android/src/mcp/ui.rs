@@ -842,9 +842,9 @@ impl Editor {
                 }
                 ClientGuide::Gemini => {
                     ui.label(
-                        RichText::new("Connect Mobile Studio to Gemini as a custom MCP app. You only need the Permanent URL; the relay securely forwards requests to your active Mobile Studio session.")
+                        RichText::new("Connect Mobile Studio to Gemini as a custom MCP app. IMPORTANT: create the app and use it from Gemini chats signed into the SAME Google account. Google keeps custom apps separate between account profiles.")
                             .small()
-                            .color(t.text_muted),
+                            .color(t.warning),
                     );
                     ui.add_space(8.0);
 
@@ -907,13 +907,19 @@ impl Editor {
                             });
                         });
                         ui.label(
-                            RichText::new("If you already saved it as RuStudio, edit that custom app's name in Gemini or remove it and add it again as Mobile Studio. This name is managed by Google, not by the Mobile Studio app.")
+                            RichText::new("If Gemini still shows RuStudio, remove the old RuStudio custom app and create a NEW one named Mobile Studio. Renaming the app in Mobile Studio does not rename an app already saved in Google Gemini.")
                                 .small()
                                 .color(t.warning),
                         );
                         ui.add_space(4.0);
                         ui.label(
-                            RichText::new("IMPORTANT: In every new Gemini chat, mention the app with @Mobile Studio and select it before sending. Example: @Mobile Studio inspect the open Roblox project, then create a dragon model in Workspace. Without the @ mention, Gemini may answer normally without calling MCP tools.")
+                            RichText::new("ACCOUNT CHECK: compare the /u/number/ part of the Gemini web address. For example, if you created the app under /u/1/, switch Gemini to that SAME Google account before opening the chat. A chat under /u/3/ is a different account and will not see the /u/1/ app.")
+                                .small()
+                                .color(t.warning),
+                        );
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new("After switching to the same Google account and saving the new app, start a NEW Gemini chat, type @Mobile Studio, select the app suggestion, then send: Inspect the open Roblox project and create a dragon model in Workspace using Parts. Confirm that Gemini shows the Mobile Studio app chip before sending.")
                                 .small()
                                 .color(t.text_muted),
                         );
