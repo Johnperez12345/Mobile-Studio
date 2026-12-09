@@ -29,6 +29,7 @@ enum ClientGuide {
     #[default]
     Claude,
     ChatGpt,
+    Gemini,
     CliJson,
 }
 
@@ -728,6 +729,7 @@ impl Editor {
                 for (g, label) in [
                     (ClientGuide::Claude, "Claude (Mobile / Web)"),
                     (ClientGuide::ChatGpt, "ChatGPT"),
+                    (ClientGuide::Gemini, "Gemini"),
                     (ClientGuide::CliJson, "CLI / Cursor / JSON"),
                 ] {
                     let active = guide == g;
@@ -833,6 +835,86 @@ impl Editor {
                             });
                         });
                     });
+                }
+                ClientGuide::Gemini => {
+                    ui.label(
+                        RichText::new("Connect Mobile Studio to Gemini as a custom MCP app. You only need the Permanent URL; the relay securely forwards requests to your active Mobile Studio session.")
+                            .small()
+                            .color(t.text_muted),
+                    );
+                    ui.add_space(8.0);
+
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "1", alpha_tint(t.accent, 36), t.accent);
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new("Open Gemini on the web").small().color(t.text_dim));
+                                ui.label(RichText::new("gemini.google.com → Settings → Connected Apps").strong().color(t.text));
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let btn = egui::Button::new(RichText::new("Open Gemini").size(11.5).color(t.text))
+                                    .fill(t.pill_bg)
+                                    .stroke(Stroke::new(1.0, t.border))
+                                    .corner_radius(CornerRadius::same(6));
+                                if ui.add(btn).clicked() {
+                                    ui.ctx().open_url(egui::OpenUrl {
+                                        url: "https://gemini.google.com".into(),
+                                        new_tab: true,
+                                    });
+                                }
+                            });
+                        });
+                    });
+
+                    ui.add_space(6.0);
+
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "2", alpha_tint(t.accent, 36), t.accent);
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new("Add a custom app").small().color(t.text_dim));
+                                ui.label(RichText::new("Under Custom apps, choose Add a custom app.").color(t.text));
+                            });
+                        });
+                    });
+
+                    ui.add_space(6.0);
+
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "3", alpha_tint(t.accent, 36), t.accent);
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new("MCP server URL").small().color(t.text_dim));
+                                ui.label(RichText::new(&masked_url).monospace().size(11.0).color(t.text).wrap());
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                copy_button(ui, t, "gemini_url", "Copy Permanent URL", &perm_url, true);
+                            });
+                        });
+                    });
+
+                    ui.add_space(6.0);
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.label(RichText::new("4 · Name the app").small().color(t.text_dim));
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("Mobile Studio").strong().color(t.text));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                copy_button(ui, t, "gemini_name", "Copy Name", "Mobile Studio", false);
+                            });
+                        });
+                        ui.label(
+                            RichText::new("Finish the connection and confirm the available actions. In Gemini chats, use @Mobile Studio to call its tools.")
+                                .small()
+                                .color(t.text_muted),
+                        );
+                    });
+
+                    ui.add_space(8.0);
+                    ui.label(
+                        RichText::new("Availability note: Google's custom MCP apps currently require an eligible personal Google Account, age 18+, English, and US availability. You must add the app from Gemini web first; after linking, it can appear in the Gemini mobile app. If Connected Apps or Custom apps is missing, the feature is not enabled for your account or region yet.")
+                            .small()
+                            .color(t.warning),
+                    );
                 }
                 ClientGuide::CliJson => {
                     self.mcp_cli_json_snippets_ui(ui, t);
@@ -1208,7 +1290,7 @@ impl Editor {
                     ui.add_space(12.0);
                     ui.label(RichText::new("No MCP activity yet").size(13.5).strong().color(t.text_muted));
                     ui.label(
-                        RichText::new("Tool calls from Claude, ChatGPT, or CLI clients will appear here in real time.")
+                        RichText::new("Tool calls from Claude, ChatGPT, Gemini, or CLI clients will appear here in real time.")
                             .small()
                             .color(t.text_dim),
                     );
