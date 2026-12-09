@@ -109,6 +109,21 @@ export default async function handler(
 
   const rawBody = await readRawBody(req);
   const rpcId = extractJsonRpcId(rawBody);
+  let rpcMethod = "unknown";
+  if (rawBody?.length) {
+    try {
+      const parsed = JSON.parse(rawBody.toString("utf8")) as { method?: unknown };
+      if (typeof parsed?.method === "string") rpcMethod = parsed.method;
+    } catch {
+      // Keep diagnostics free of request contents and credentials.
+    }
+  }
+  console.info("[mcp-relay] inbound", {
+    method: req.method,
+    rpcMethod,
+    hasBody: Boolean(rawBody?.length),
+    bodyBytes: rawBody?.length ?? 0,
+  });
 
   let record;
   try {
@@ -187,6 +202,12 @@ export default async function handler(
     });
 
     const contentType = upstream.headers.get("content-type");
+    console.info("[mcp-relay] upstream response", {
+      rpcMethod,
+      status: upstream.status,
+      contentType,
+      hasSessionId: Boolean(upstream.headers.get("mcp-session-id")),
+    });
     const sessionId = upstream.headers.get("mcp-session-id");
     const protocolVersion = upstream.headers.get("mcp-protocol-version");
     const cacheControl = upstream.headers.get("cache-control");
@@ -232,6 +253,7 @@ export default async function handler(
       return;
     }
     const detail = err instanceof Error ? err.message : "Upstream tunnel unreachable.";
+    console.error("[mcp-relay] upstream error", { rpcMethod, detail });
     if (!res.headersSent) {
       res.status(503).json({
         jsonrpc: "2.0",
