@@ -729,6 +729,16 @@ impl RustudioApp {
             ed.open_path(path);
         } else if demo {
             ed.build_demo();
+        } else if open_none
+            && !ed.harness.run.no_ui
+            && ed.harness.selftest.is_none()
+            && ed.harness.run.screenshot.is_none()
+            && ed.harness.run.bench.is_none()
+            && ed.harness.ui_shots.is_none()
+        {
+            // An untitled place has no path to trigger the local/cloud recovery checks.
+            // Offer its last snapshot on a normal Start Page launch instead.
+            ed.autosave.check_untitled_recovery();
         }
         if !ed.harness.run.no_ui {
             ed.explorer.expand_defaults(&ed.game.doc);
