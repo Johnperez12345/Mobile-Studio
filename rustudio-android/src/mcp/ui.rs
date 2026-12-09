@@ -31,6 +31,7 @@ enum ClientGuide {
     ChatGpt,
     Gemini,
     Grok,
+    Mistral,
     CliJson,
 }
 
@@ -732,6 +733,7 @@ impl Editor {
                     (ClientGuide::ChatGpt, "ChatGPT"),
                     (ClientGuide::Gemini, "Gemini"),
                     (ClientGuide::Grok, "Grok"),
+                    (ClientGuide::Mistral, "Mistral"),
                     (ClientGuide::CliJson, "CLI / Cursor / JSON"),
                 ] {
                     let active = guide == g;
@@ -987,6 +989,84 @@ impl Editor {
                     ui.add_space(4.0);
                     ui.label(
                         RichText::new("Security: never share your full Permanent URL or Connect Code. If it is exposed, rotate the connection code in Mobile Studio and reconnect Grok. Business and Enterprise workspaces may require an admin to provision custom connectors first.")
+                            .small()
+                            .color(t.warning),
+                    );
+                }
+                ClientGuide::Mistral => {
+                    ui.label(
+                        RichText::new("Connect Mobile Studio to Mistral using a custom MCP Connector. Use the Permanent HTTPS URL; it contains your private connection code.")
+                            .small()
+                            .color(t.text_muted),
+                    );
+                    ui.add_space(8.0);
+
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "1", alpha_tint(t.accent, 36), t.accent);
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new("Open Mistral Studio").small().color(t.text_dim));
+                                ui.label(RichText::new("Connectors → Add Connector → Custom MCP Connector").strong().color(t.text));
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let btn = egui::Button::new(RichText::new("Open Mistral").size(11.5).color(t.text))
+                                    .fill(t.pill_bg)
+                                    .stroke(Stroke::new(1.0, t.border))
+                                    .corner_radius(CornerRadius::same(6));
+                                if ui.add(btn).clicked() {
+                                    ui.ctx().open_url(egui::OpenUrl {
+                                        url: "https://console.mistral.ai/build/connectors".into(),
+                                        new_tab: true,
+                                    });
+                                }
+                            });
+                        });
+                    });
+
+                    ui.add_space(6.0);
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "2", alpha_tint(t.accent, 36), t.accent);
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new("Connector name").small().color(t.text_dim));
+                                ui.label(RichText::new("mobile_studio").monospace().strong().color(t.text));
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                copy_button(ui, t, "mistral_name", "Copy Name", "mobile_studio", false);
+                            });
+                        });
+                        ui.label(
+                            RichText::new("Mistral connector names must use letters, numbers, underscores, or hyphens; no spaces.")
+                                .small()
+                                .color(t.text_muted),
+                        );
+                    });
+
+                    ui.add_space(6.0);
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            status_pill(ui, "3", alpha_tint(t.accent, 36), t.accent);
+                            ui.label(RichText::new("MCP server URL").small().color(t.text_dim));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                copy_button(ui, t, "mistral_url", "Copy Permanent URL", &perm_url, true);
+                            });
+                        });
+                        ui.add_space(4.0);
+                        ui.add(
+                            egui::Label::new(RichText::new(&masked_url).monospace().size(11.0).color(t.text))
+                                .wrap(),
+                        );
+                    });
+
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new("4 · Paste the URL as the Server URL and choose No authentication if Mistral asks: the private connection code is already embedded in the URL. Create the connector, connect it with empty server credentials if prompted, then open a Mistral chat or agent and enable the Mobile Studio connector.")
+                            .small()
+                            .color(t.text_muted),
+                    );
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new("Access note: custom MCP connectors may require connector-management permission or a workspace admin. Mistral may show limited connector capabilities (for example, no resources or automatic prompt templates). Never share your full Permanent URL or Connect Code; rotate it if exposed.")
                             .small()
                             .color(t.warning),
                     );
@@ -1365,7 +1445,7 @@ impl Editor {
                     ui.add_space(12.0);
                     ui.label(RichText::new("No MCP activity yet").size(13.5).strong().color(t.text_muted));
                     ui.label(
-                        RichText::new("Tool calls from Claude, ChatGPT, Gemini, Grok, or CLI clients will appear here in real time.")
+                        RichText::new("Tool calls from Claude, ChatGPT, Gemini, Grok, Mistral, or CLI clients will appear here in real time.")
                             .small()
                             .color(t.text_dim),
                     );
