@@ -149,6 +149,11 @@ jobs:
       - name: Inject Java DEX and sign installable APK
         id: signed_apk
         shell: bash
+        env:
+          MOBILE_STUDIO_SIGNING_KEY_BASE64: ${{ secrets.MOBILE_STUDIO_SIGNING_KEY_BASE64 }}
+          MOBILE_STUDIO_SIGNING_KEY_ALIAS: ${{ secrets.MOBILE_STUDIO_SIGNING_KEY_ALIAS }}
+          MOBILE_STUDIO_SIGNING_STORE_PASSWORD: ${{ secrets.MOBILE_STUDIO_SIGNING_STORE_PASSWORD }}
+          MOBILE_STUDIO_SIGNING_KEY_PASSWORD: ${{ secrets.MOBILE_STUDIO_SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           apk="${{ steps.apk.outputs.path }}"
@@ -166,18 +171,31 @@ jobs:
           signed="${apk%/*}/mobile-studio-installable.apk"
           "$tools/zipalign" -f -p 4 "$apk" "$aligned"
 
-          # Temporary CI signing key for installation/testing.
-          # Configure a persistent release keystore before publishing updates.
-          key="$RUNNER_TEMP/rustudio-ci-signing.jks"
-          pass="$(openssl rand -hex 24)"
-          keytool -genkeypair -noprompt -v \
-            -keystore "$key" -storepass "$pass" -keypass "$pass" \
-            -alias rustudio-ci -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Rustudio CI,O=Rustudio,C=PH"
+          key="$RUNNER_TEMP/mobile-studio-release.jks"
+          if [ -n "${MOBILE_STUDIO_SIGNING_KEY_BASE64:-}" ]; then
+            : "${MOBILE_STUDIO_SIGNING_KEY_ALIAS:?Missing MOBILE_STUDIO_SIGNING_KEY_ALIAS secret}"
+            : "${MOBILE_STUDIO_SIGNING_STORE_PASSWORD:?Missing MOBILE_STUDIO_SIGNING_STORE_PASSWORD secret}"
+            : "${MOBILE_STUDIO_SIGNING_KEY_PASSWORD:?Missing MOBILE_STUDIO_SIGNING_KEY_PASSWORD secret}"
+            printf '%s' "$MOBILE_STUDIO_SIGNING_KEY_BASE64" | base64 --decode > "$key"
+            chmod 600 "$key"
+            signing_alias="$MOBILE_STUDIO_SIGNING_KEY_ALIAS"
+            store_pass="$MOBILE_STUDIO_SIGNING_STORE_PASSWORD"
+            key_pass="$MOBILE_STUDIO_SIGNING_KEY_PASSWORD"
+            echo "Signing with the persistent Mobile Studio release key."
+          else
+            echo "::warning::Persistent release signing secrets are not configured; this APK will use a temporary CI key and cannot sign compatible future updates."
+            store_pass="$(openssl rand -hex 24)"
+            key_pass="$store_pass"
+            signing_alias="mobile-studio-ci"
+            keytool -genkeypair -noprompt -v \
+              -keystore "$key" -storetype JKS -storepass "$store_pass" -keypass "$key_pass" \
+              -alias "$signing_alias" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Mobile Studio CI,O=Official_Yukz,C=PH"
+          fi
 
           "$tools/apksigner" sign \
-            --ks "$key" --ks-key-alias rustudio-ci \
-            --ks-pass "pass:$pass" --key-pass "pass:$pass" \
+            --ks "$key" --ks-key-alias "$signing_alias" \
+            --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" \
             --out "$signed" "$aligned"
           "$tools/apksigner" verify --verbose --print-certs "$signed"
           unzip -l "$signed" | grep -E 'classes[0-9]*\.dex'
