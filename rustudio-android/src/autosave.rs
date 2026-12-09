@@ -265,6 +265,8 @@ pub fn find_recovery(key: &RecoveryKey) -> Option<(PathBuf, Option<RecoveryMeta>
 pub enum RecoveryTarget {
     Cloud(CloudOrigin),
     Local(PathBuf),
+    /// A new/untitled place that had not been saved to a user-selected file yet.
+    Untitled,
 }
 
 #[derive(Debug, Clone)]
@@ -412,6 +414,29 @@ impl AutoSaveState {
         }
     }
 
+    /// Checks for the latest unsaved place snapshot when the app starts on its Start Page.
+    pub fn check_untitled_recovery(&mut self) {
+        if !rustudio_core::rustudio_settings::autosave_enabled() {
+            return;
+        }
+        let key = RecoveryKey::Untitled;
+        if let Some((rbxl_path, meta)) = find_recovery(&key) {
+            let title = meta
+                .as_ref()
+                .map(|m| m.title.clone())
+                .filter(|t| !t.is_empty())
+                .unwrap_or_else(|| "Untitled place".to_string());
+            let saved_unix_secs = meta.map(|m| m.saved_unix_secs).filter(|&s| s > 0);
+            self.pending_recovery = Some(PendingRecovery {
+                key,
+                rbxl_path,
+                title,
+                saved_unix_secs,
+                target: RecoveryTarget::Untitled,
+            });
+        }
+    }
+
     /// Checks for a matching crash-recovery file after opening a Roblox Cloud place.
     pub fn check_cloud_recovery(&mut self, origin: &CloudOrigin) {
         if !rustudio_core::rustudio_settings::autosave_enabled() {
@@ -510,6 +535,7 @@ impl Editor {
                         RecoveryTarget::Local(path) => {
                             format!("{} ({})", pending.title, path.display())
                         }
+                        RecoveryTarget::Untitled => format!("{} (unsaved place)", pending.title),
                     };
                     ui.label(RichText::new(source_desc).strong());
                     if let Some(ts) = pending.saved_unix_secs {
@@ -617,6 +643,22 @@ impl Editor {
                             "Recovered unsaved changes for {} ({n} instances)",
                             path.display()
                         ));
+                    }
+                    Err(e) => self.error(format!("Could not load auto-recovery snapshot: {e}")),
+                }
+            }
+            RecoveryTarget::Untitled => {
+                match Document::from_place_bytes(&bytes, pending.title.clone()) {
+                    Ok(mut d) => {
+                        // No original path exists yet; keep it dirty so the user can Save As.
+                        d.path = None;
+                        d.mark_saved_at(0);
+                        let doc_id = d.id;
+                        let doc_rev = d.revision;
+                        let n = d.dom.descendants().count();
+                        self.set_document(d);
+                        self.autosave.note_saved(doc_id, doc_rev);
+                        self.info(format!("Recovered unsaved place ({n} instances). Use Save As to keep it."));
                     }
                     Err(e) => self.error(format!("Could not load auto-recovery snapshot: {e}")),
                 }
