@@ -110,10 +110,15 @@ export default async function handler(
   const rawBody = await readRawBody(req);
   const rpcId = extractJsonRpcId(rawBody);
   let rpcMethod = "unknown";
+  let rpcToolName: string | undefined;
   if (rawBody?.length) {
     try {
-      const parsed = JSON.parse(rawBody.toString("utf8")) as { method?: unknown };
+      const parsed = JSON.parse(rawBody.toString("utf8")) as {
+        method?: unknown;
+        params?: { name?: unknown };
+      };
       if (typeof parsed?.method === "string") rpcMethod = parsed.method;
+      if (typeof parsed?.params?.name === "string") rpcToolName = parsed.params.name;
     } catch {
       // Keep diagnostics free of request contents and credentials.
     }
@@ -202,11 +207,36 @@ export default async function handler(
     });
 
     const contentType = upstream.headers.get("content-type");
+    const responseSummary: Record<string, unknown> = {};
+    if (rpcMethod === "tools/call" && contentType?.toLowerCase().includes("application/json")) {
+      try {
+        const payload = await upstream.clone().json() as {
+          result?: { isError?: unknown; content?: unknown; structuredContent?: unknown };
+          error?: { code?: unknown; message?: unknown };
+        };
+        const result = payload?.result;
+        responseSummary.hasResult = Boolean(result);
+        responseSummary.isError = result?.isError === true;
+        responseSummary.contentItems = Array.isArray(result?.content) ? result.content.length : 0;
+        responseSummary.contentTypes = Array.isArray(result?.content)
+          ? result.content.map((item: any) => typeof item?.type === "string" ? item.type : "unknown").slice(0, 12)
+          : [];
+        responseSummary.hasStructuredContent = result?.structuredContent !== undefined;
+        if (payload?.error) {
+          responseSummary.jsonRpcErrorCode = payload.error.code;
+          responseSummary.jsonRpcErrorMessage = String(payload.error.message ?? "").slice(0, 180);
+        }
+      } catch {
+        responseSummary.parseableJson = false;
+      }
+    }
     console.info("[mcp-relay] upstream response", {
       rpcMethod,
+      toolName: rpcToolName,
       status: upstream.status,
       contentType,
       hasSessionId: Boolean(upstream.headers.get("mcp-session-id")),
+      ...responseSummary,
     });
     const sessionId = upstream.headers.get("mcp-session-id");
     const protocolVersion = upstream.headers.get("mcp-protocol-version");
