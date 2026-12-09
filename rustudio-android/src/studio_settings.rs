@@ -1956,6 +1956,15 @@ impl Dialog {
                     let locked = env.is_some();
                     let disabled = locked || inactive.is_some();
                     let mut note = o.desc.to_string();
+                    if cfg!(target_os = "android") {
+                        note = note
+                            .replace("RustudioAndroid", "Mobile Studio")
+                            .replace("RUSTUDIO", "Mobile Studio")
+                            .replace("rustudio's", "Mobile Studio's")
+                            .replace("Rustudio's", "Mobile Studio's")
+                            .replace("rustudio", "Mobile Studio")
+                            .replace("Rustudio", "Mobile Studio");
+                    }
                     if let Some(e) = env {
                         note = format!("Set by {e} (the environment wins over this setting). {note}");
                     } else if let Some(reason) = inactive {
@@ -2161,6 +2170,9 @@ impl Dialog {
                             let longer_px = screen.width().max(screen.height()) * ui.ctx().pixels_per_point();
                             let min_comfortable_scale = (longer_px / (native_ppp * 1100.0)).clamp(0.75, 1.60) * 0.72;
                             let fmt_item = |val: &str, label: &str| -> String {
+                                if cfg!(target_os = "android") && label.eq_ignore_ascii_case("rustudio's") {
+                                    return "Mobile Studio's".to_string();
+                                }
                                 if o.key == "ui_scale" && val != "auto" {
                                     if let Ok(pct) = val.parse::<f32>() {
                                         if (pct / 100.0) < min_comfortable_scale {
