@@ -16,8 +16,8 @@ pub const DEFAULT_PORT: u16 = 44755;
 /// window listens there).
 pub const PORT_TRIES: u16 = 20;
 /// Default public relay base URL used for permanent MCP links and ChatGPT Connect Codes.
-pub const DEFAULT_RELAY_URL: &str = "https://rustudio-mcp-relay.vercel.app";
-const LEGACY_RELAY_URL: &str = "https://rustudio-mcp.vercel.app";
+pub const DEFAULT_RELAY_URL: &str = "https://mobile-studio-mcp.vercel.app";
+const LEGACY_RELAY_URLS: &[&str] = &["https://rustudio-mcp.vercel.app", "https://rustudio-mcp-relay.vercel.app"];
 /// Exact character length of a generated permanent connect code (`rs_` + 97 alphanumeric chars).
 pub const CONNECT_CODE_LEN: usize = 100;
 /// Prefix for generated permanent connect codes.
@@ -207,7 +207,7 @@ impl McpSettings {
         // Migrate the old default hostname to the currently deployed relay.
         // Existing users already have this value persisted, so changing only
         // DEFAULT_RELAY_URL would not repair their saved settings.
-        if s.relay_url.trim().trim_end_matches('/') == LEGACY_RELAY_URL {
+        if LEGACY_RELAY_URLS.contains(&s.relay_url.trim().trim_end_matches('/')) {
             s.relay_url = DEFAULT_RELAY_URL.to_string();
         }
         s.relay_url = normalize_relay_url(&s.relay_url);
