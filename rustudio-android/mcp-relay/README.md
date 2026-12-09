@@ -50,7 +50,7 @@ Push your repository containing the `mcp-relay/` folder to GitHub (public or pri
 ## Security & Validation
 - **Key validation:** `key` / `connectCode` must be 32–128 URL-safe characters (`A-Z`, `a-z`, `0-9`, `_`, `-`).
 - **SSRF protection:** `tunnelUrl` must be `https://`, contain no embedded credentials, and cannot target `localhost`, `.local`, `.internal`, or private/link-local/reserved IPv4 & IPv6 ranges.
-- **Offline handling:** Unregistered or expired keys return HTTP `503` with a clear message instructing the user to toggle MCP ON in Rustudio.
+- **Offline handling:** Unregistered or expired keys return HTTP `503` with a clear message instructing the user to toggle MCP ON in Mobile Studio.
 
 ## Local Typecheck
 
