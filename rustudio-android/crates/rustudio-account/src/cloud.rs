@@ -1981,27 +1981,24 @@ fn upload_asset_with_data(
         let detail = error_message(&body).unwrap_or(body);
         Err(error(format!("HTTP {status}: {}", detail.trim())))
     };
-    // Uploading `assetType: "Model"` via Open Cloud v1 always creates a Package
-    // (which regular accounts cannot distribute on Creator Store). For `.rbxm`/`.rbxmx`
-    // models/kits, try `Data/Upload.ashx?type=Model` first so it publishes as a standard
-    // distributable Model, falling back to v1 if needed.
+    // Open Cloud v1 uploads of serialized Roblox Models become Packages. The
+    // Explorer "Save to Roblox" workflow must create a regular Model instead,
+    // so use Roblox Studio's compatible Upload.ashx route and surface its error
+    // rather than silently falling back to a Package that cannot be distributed
+    // by accounts without package-distribution authorization.
     if asset_type.eq_ignore_ascii_case("Mesh") {
         return upload_mesh_legacy_at(session, data_base, display_name, description, group_id, bytes);
     }
-    if asset_type == "Model" && matches!(mime, "model/x-rbxm" | "model/x-rbxmx" | "application/octet-stream") {
-        match upload_model_legacy_at(session, data_base, display_name, description, group_id, bytes) {
-            Ok(id) => return Ok(id),
-            Err(legacy_err) => {
-                let reason = if cookie.appears_in(&legacy_err.0) || session.cookie().appears_in(&legacy_err.0) {
-                    "redacted"
-                } else {
-                    legacy_err.0.as_str()
-                };
-                eprintln!(
-                    "[rustudio-account] Warn: legacy Upload.ashx model upload failed ({reason}); falling back to Open Cloud v1"
-                );
-            }
-        }
+    if asset_type.eq_ignore_ascii_case("Model")
+        && matches!(mime, "model/x-rbxm" | "model/x-rbxmx" | "application/octet-stream")
+    {
+        return upload_model_legacy_at(session, data_base, display_name, description, group_id, bytes)
+            .map_err(|legacy_err| {
+                error(format!(
+                    "Model upload failed through Roblox's standard Model upload route: {}. Mobile Studio did not convert it into a Package.",
+                    legacy_err.0
+                ))
+            });
     }
     let url = format!("{apis}{ASSETS_PATH}");
     let (status, text) = session
@@ -4300,6 +4297,32 @@ mod tests {
             .expect("legacy model upload should succeed");
         assert_eq!(id, 44556677);
         assert_eq!(server.requests().len(), 1);
+    }
+
+    #[test]
+    fn upload_model_does_not_fall_back_to_package_when_standard_model_upload_fails() {
+        let server = MockServer::start(Arc::new(|req: &MockRequest| {
+            assert_eq!(req.method, "POST");
+            assert!(req.path.starts_with("/data/Data/Upload.ashx?"));
+            MockReply::json(403, r#"{"errors":[{"message":"Not authorized"}]}"#)
+        }))
+        .unwrap();
+
+        let a = api(&server, None);
+        let err = a
+            .upload_asset(
+                "Model",
+                "Simple Part",
+                "Test model",
+                None,
+                "Simple_Part.rbxm",
+                "model/x-rbxm",
+                b"<roblox!model>",
+            )
+            .expect_err("failed standard Model upload must not create a Package");
+        assert!(err.to_string().contains("Model upload failed"));
+        assert!(err.to_string().contains("did not convert it into a Package"));
+        assert_eq!(server.requests().len(), 1, "Open Cloud v1 fallback must not run");
     }
 
     #[test]
