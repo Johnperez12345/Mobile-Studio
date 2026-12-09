@@ -133,7 +133,7 @@ export default async function handler(
       error: {
         code: -32001,
         message:
-          "Rustudio is offline. Open Rustudio on your Android device and toggle MCP ON to reconnect.",
+          "Mobile Studio is offline. Open Mobile Studio on your Android device and toggle MCP ON to reconnect.",
       },
     });
     return;
@@ -230,7 +230,7 @@ export default async function handler(
         id: rpcId,
         error: {
           code: -32002,
-          message: `Could not reach your Rustudio device (${detail}). Toggle MCP OFF and ON in Rustudio to refresh the tunnel.`,
+          message: `Could not reach your Mobile Studio device (${detail}). Toggle MCP OFF and ON in Mobile Studio to refresh the tunnel.`,
         },
       });
     } else {
