@@ -901,13 +901,19 @@ impl Editor {
                     sub_box_frame(t).show(ui, |ui| {
                         ui.label(RichText::new("4 · Name the app").small().color(t.text_dim));
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("Mobile Studio").strong().color(t.text));
+                            ui.label(RichText::new("Mobile Studio (not RuStudio)").strong().color(t.text));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 copy_button(ui, t, "gemini_name", "Copy Name", "Mobile Studio", false);
                             });
                         });
                         ui.label(
-                            RichText::new("Finish the connection and confirm the available actions. In Gemini chats, use @Mobile Studio to call its tools.")
+                            RichText::new("If you already saved it as RuStudio, edit that custom app's name in Gemini or remove it and add it again as Mobile Studio. This name is managed by Google, not by the Mobile Studio app.")
+                                .small()
+                                .color(t.warning),
+                        );
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new("IMPORTANT: In every new Gemini chat, mention the app with @Mobile Studio and select it before sending. Example: @Mobile Studio inspect the open Roblox project, then create a dragon model in Workspace. Without the @ mention, Gemini may answer normally without calling MCP tools.")
                                 .small()
                                 .color(t.text_muted),
                         );
