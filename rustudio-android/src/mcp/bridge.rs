@@ -204,10 +204,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn gemini_client_gets_sanitized_stdio_tool_schemas() {
+        let dir = std::env::temp_dir().join(format!("rustudio-mcp-gemini-bridge-{}", std::process::id()));
+        std::env::set_var("RUSTUDIO_MCP_SESSIONS", &dir);
+        let mut b = Bridge { pid: None, token: "x".into(), gemini: false };
+        let _ = b.handle(&json!({
+            "jsonrpc":"2.0","id":1,"method":"initialize",
+            "params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"Gemini","version":"test"}}
+        })).unwrap();
+        assert!(b.gemini);
+        let list = b.handle(&json!({"jsonrpc":"2.0","id":2,"method":"tools/list"})).unwrap();
+        let session = list["result"]["tools"].as_array().unwrap().iter()
+            .find(|tool| tool["name"] == "session_info").unwrap();
+        assert!(session["inputSchema"]["properties"]["__mobile_studio_no_args"].is_object());
+    }
+
+    #[test]
     fn the_bridge_lists_tools_without_a_window() {
         let dir = std::env::temp_dir().join(format!("rustudio-mcp-bridge-{}", std::process::id()));
         std::env::set_var("RUSTUDIO_MCP_SESSIONS", &dir);
-        let mut b = Bridge { pid: None, token: "x".into() };
+        let mut b = Bridge { pid: None, token: "x".into(), gemini: false };
         let init = b.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18" } })).unwrap();
         assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
         let list = b.handle(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();
