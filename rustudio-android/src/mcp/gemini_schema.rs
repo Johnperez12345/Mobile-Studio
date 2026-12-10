@@ -21,6 +21,9 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
     };
 
     let mut base = input.clone();
+    if base.get("type").and_then(Value::as_str) == Some("null") {
+        return Err("null-only schema cannot be represented safely as a Gemini function parameter".into());
+    }
     if let Some(all_of) = base.remove("allOf") {
         let branches = all_of.as_array().ok_or("allOf must be an array")?;
         let merged = merge_all_of(branches)?;
@@ -52,7 +55,7 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
             branches.push(sanitize(&Value::Object(branch))?);
         }
         if branches.is_empty() {
-            return Ok(json!({"type":"string","nullable":true}));
+            return Err("null-only type union cannot be represented safely as a Gemini function parameter".into());
         }
         if branches.len() == 1 {
             let mut only = branches.remove(0);
@@ -99,10 +102,21 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
             }
         }
         let mut branches = Vec::with_capacity(any_of.len());
+        let mut nullable = false;
         for branch in &any_of {
-            branches.push(sanitize(branch)?);
+            if branch.get("type").and_then(Value::as_str) == Some("null") {
+                nullable = true;
+            } else {
+                branches.push(sanitize(branch)?);
+            }
+        }
+        if branches.is_empty() {
+            return Err("anyOf contains only null; refusing to broaden its meaning".into());
         }
         out.insert("anyOf".into(), Value::Array(branches));
+        if nullable {
+            out.insert("nullable".into(), json!(true));
+        }
         ensure_enum_type(&mut out);
         normalize_enum_values(&mut out);
         if !notes.is_empty() {
@@ -372,6 +386,22 @@ mod tests {
         assert_eq!(clean["type"], "string");
         assert_eq!(clean["enum"], json!(["1","2"]));
         assert_eq!(restore_value(&json!("2"), &original).unwrap(), json!(2));
+    }
+
+    #[test]
+    fn explicit_null_any_of_branch_becomes_nullable() {
+        let clean = sanitize_schema(&json!({"anyOf":[
+            {"type":"string"},
+            {"type":"null"}
+        ]})).unwrap();
+        assert_eq!(clean["nullable"], true);
+        assert_eq!(clean["anyOf"][0]["type"], "string");
+    }
+
+    #[test]
+    fn null_only_schema_is_rejected_instead_of_broadened() {
+        assert!(sanitize_schema(&json!({"type":"null"})).is_err());
+        assert!(sanitize_schema(&json!({"type":["null"]})).is_err());
     }
 
     #[test]
