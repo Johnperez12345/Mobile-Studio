@@ -6517,6 +6517,26 @@ impl RustudioApp {
         let hide_ribbon_for_kb = false;
         let ed = &mut self.ed;
 
+        // On Android, enter the floating viewport-tool layout when the user
+        // switches into portrait. This gives the 3D workspace more vertical
+        // room while keeping the existing expand control available. Do not
+        // force it every frame: the user can still expand the ribbon manually.
+        #[cfg(target_os = "android")]
+        {
+            let screen = ctx.viewport_rect();
+            let portrait = screen.height() > screen.width();
+            let was_portrait = ctx.data(|d| {
+                d.get_temp::<bool>(egui::Id::new("mobile_studio_portrait_layout"))
+                    .unwrap_or(false)
+            });
+            if portrait && !was_portrait {
+                ed.ui.ribbon_collapsed = true;
+            }
+            ctx.data_mut(|d| {
+                d.insert_temp(egui::Id::new("mobile_studio_portrait_layout"), portrait);
+            });
+        }
+
         {
             let _p = rustudio_core::bench::scope("editor_chrome");
             let menu_resp = egui::Panel::top("menu")
