@@ -86,7 +86,9 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
 
     let kind = base.get("type").and_then(Value::as_str).unwrap_or("");
     let has_properties = base.get("properties").and_then(Value::as_object).is_some();
-    if kind == "object" && !has_properties {
+    if kind == "object" && !has_properties
+        && base.get("additionalProperties") != Some(&Value::Bool(false))
+    {
         let mut out = Map::new();
         out.insert("type".into(), json!("string"));
         let mut description = base.get("description").and_then(Value::as_str).unwrap_or("").to_string();
@@ -102,6 +104,9 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
 
     let mut out = Map::new();
     let mut notes = Vec::new();
+    if kind == "object" && !has_properties {
+        out.insert("properties".into(), json!({}));
+    }
     for (key, value) in &base {
         match key.as_str() {
             "type" | "nullable" | "required" | "format" | "description" | "enum" => {
@@ -206,6 +211,7 @@ pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, St
     let Some(schema) = original_schema.as_object() else { return Ok(value.clone()) };
 
     if schema.get("type").and_then(Value::as_str) == Some("object")
+        && schema.get("additionalProperties") != Some(&Value::Bool(false))
         && !schema.get("properties").and_then(Value::as_object).is_some()
     {
         return match value {
@@ -267,7 +273,12 @@ pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, St
 
 fn matches_type(value: &Value, schema: &Value) -> bool {
     match schema.get("type").and_then(Value::as_str) {
-        Some("object") => value.is_object(),
+        Some("object") => value.is_object() || (
+            value.as_str().is_some()
+                && schema.get("properties").and_then(Value::as_object).is_none()
+                && schema.get("additionalProperties") != Some(&Value::Bool(false))
+                && value.as_str().and_then(|s| serde_json::from_str::<Value>(s).ok()).is_some_and(|v| v.is_object())
+        ),
         Some("array") => value.is_array(),
         Some("string") => value.is_string(),
         Some("integer") => value.as_i64().is_some() || value.as_u64().is_some(),
