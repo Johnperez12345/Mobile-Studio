@@ -589,16 +589,21 @@ pub fn init_from_settings() {
         s.loaded_dir = true;
     }
     let saved = rustudio_core::rustudio_settings::active_theme();
-    // Give Android installs the familiar neutral Studio workspace on first
-    // launch after this update. Persist the migration once so a user who
-    // later selects Dark or a custom theme keeps that choice on next launch.
+    // Move Android installs to the neutral black Studio workspace once.
+    // A separate marker means later Light / Christmas / custom choices persist.
     #[cfg(target_os = "android")]
-    if saved.eq_ignore_ascii_case("dark") {
-        let _ = set_active_internal("light", true);
-        return;
+    if !rustudio_core::rustudio_settings::android_black_theme_migration_done() {
+        let env_theme = std::env::var("RUSTUDIO_THEME").ok().filter(|v| !v.trim().is_empty());
+        if env_theme.is_none() {
+            let _ = set_active_internal("dark", true);
+        }
+        rustudio_core::rustudio_settings::mark_android_black_theme_migration_done();
+        if env_theme.is_none() {
+            return;
+        }
     }
     if !set_active_internal(&saved, false) {
-        let _ = set_active_internal("light", cfg!(target_os = "android"));
+        let _ = set_active_internal("dark", false);
     }
 }
 
