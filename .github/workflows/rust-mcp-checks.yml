@@ -2,8 +2,16 @@ name: Mobile Studio Rust MCP Checks
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - "rustudio-android/src/mcp/**"
+      - "rustudio-android/src/theme.rs"
+      - "rustudio-android/crates/rustudio-core/src/rustudio_settings.rs"
+      - "rustudio-android/Cargo.toml"
+      - ".github/workflows/rust-mcp-checks.yml"
   pull_request:
-    branches: [main]
+    branches: ["**"]
     paths:
       - "rustudio-android/src/mcp/**"
       - "rustudio-android/src/theme.rs"
