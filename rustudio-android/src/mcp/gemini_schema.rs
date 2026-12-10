@@ -215,8 +215,15 @@ pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, St
         && !schema.get("properties").and_then(Value::as_object).is_some()
     {
         return match value {
-            Value::String(encoded) => serde_json::from_str(encoded)
-                .map_err(|e| format!("free-form object argument is not valid JSON: {e}")),
+            Value::String(encoded) => {
+                let parsed: Value = serde_json::from_str(encoded)
+                    .map_err(|e| format!("free-form object argument is not valid JSON: {e}"))?;
+                if parsed.is_object() {
+                    Ok(parsed)
+                } else {
+                    Err("free-form object argument must encode a JSON object".into())
+                }
+            },
             Value::Object(_) => Ok(value.clone()),
             _ => Err("free-form object argument must be a JSON object or JSON-encoded string".into()),
         };
@@ -244,6 +251,9 @@ pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, St
 
     if let Some(branches) = schema.get("anyOf").or_else(|| schema.get("oneOf")).and_then(Value::as_array) {
         let matching: Vec<&Value> = branches.iter().filter(|branch| matches_type(value, branch)).collect();
+        if schema.get("oneOf").is_some() && matching.len() > 1 {
+            return Err("oneOf argument matches multiple branches; refusing to guess".into());
+        }
         if matching.len() == 1 {
             return restore_value(value, matching[0]);
         }
@@ -318,6 +328,34 @@ mod tests {
         assert_eq!(clean["properties"]["metadata"]["type"], "string");
         let args = json!({"metadata":"{\"hello\":1}","items":["{\"x\":true}"]});
         assert_eq!(restore_value(&args, &schema).unwrap(), json!({"metadata":{"hello":1},"items":[{"x":true}]}));
+    }
+
+    #[test]
+    fn closed_empty_objects_are_not_misrepresented_as_freeform_strings() {
+        let schema = json!({"type":"object","properties":{},"additionalProperties":false});
+        let clean = sanitize_schema(&schema).unwrap();
+        assert_eq!(clean["type"], "object");
+        assert_eq!(clean["properties"], json!({}));
+        assert_eq!(restore_value(&json!({}), &schema).unwrap(), json!({}));
+    }
+
+    #[test]
+    fn freeform_object_union_with_string_is_rejected_when_ambiguous() {
+        let schema = json!({"anyOf":[
+            {"type":"object"},
+            {"type":"string"}
+        ]});
+        let value = json!("{\\"name\\":\\"x\\"}");
+        assert!(restore_value(&value, &schema).is_err());
+    }
+
+    #[test]
+    fn one_of_rejects_values_matching_multiple_branches() {
+        let schema = json!({"oneOf":[
+            {"type":"number"},
+            {"type":"integer"}
+        ]});
+        assert!(restore_value(&json!(5), &schema).is_err());
     }
 
     #[test]
