@@ -279,6 +279,33 @@ fn merge_schema_objects(mut left: Map<String, Value>, right: Map<String, Value>)
 pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, String> {
     let Some(schema) = original_schema.as_object() else { return Ok(value.clone()) };
 
+    // JSON Schema type arrays are unions. Restore each compatible branch
+    // from the original schema so an object encoded as a string is not confused
+    // with a genuine string branch.
+    if let Some(types) = schema.get("type").and_then(Value::as_array) {
+        let mut outcomes = Vec::new();
+        for kind in types {
+            let Some(kind) = kind.as_str() else {
+                return Err("type union contains a non-string member; refusing ambiguous restoration".into());
+            };
+            let mut branch = schema.clone();
+            branch.insert("type".into(), json!(kind));
+            if matches_type(value, &Value::Object(branch.clone())) {
+                if let Ok(candidate) = restore_value(value, &Value::Object(branch)) {
+                    if !outcomes.contains(&candidate) {
+                        outcomes.push(candidate);
+                    }
+                }
+            }
+        }
+        if outcomes.len() == 1 {
+            return Ok(outcomes.remove(0));
+        }
+        if outcomes.len() > 1 {
+            return Err("type-union argument matches multiple original branches; refusing to guess".into());
+        }
+    }
+
     if schema.get("type").and_then(Value::as_str) == Some("object")
         && schema.get("additionalProperties") != Some(&Value::Bool(false))
         && !schema.get("properties").and_then(Value::as_object).is_some()
@@ -450,6 +477,20 @@ mod tests {
             {"type":"integer"}
         ]});
         assert!(restore_value(&json!(5), &schema).is_err());
+    }
+
+    #[test]
+    fn original_type_array_restores_stringified_freeform_objects() {
+        let schema = json!({"type":["object","null"]});
+        let value = json!("{\"k\":1}");
+        assert_eq!(restore_value(&value, &schema).unwrap(), json!({"k":1}));
+        assert_eq!(restore_value(&json!(null), &schema).unwrap(), json!(null));
+    }
+
+    #[test]
+    fn original_type_array_rejects_string_or_object_ambiguity() {
+        let schema = json!({"type":["object","string"]});
+        assert!(restore_value(&json!("{\"k\":1}"), &schema).is_err());
     }
 
     #[test]
