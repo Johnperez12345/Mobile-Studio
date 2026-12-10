@@ -176,15 +176,21 @@ fn merge_all_of(branches: &[Value]) -> Result<Map<String, Value>, String> {
 
 fn merge_schema_objects(mut left: Map<String, Value>, right: Map<String, Value>) -> Result<Map<String, Value>, String> {
     for (key, value) in right {
-        match (key.as_str(), left.get_mut(&key)) {
-            ("required", Some(existing)) => {
+        if key == "required" {
+            if let Some(existing) = left.get_mut(&key) {
                 let a = existing.as_array_mut().ok_or("allOf required must be an array")?;
                 let b = value.as_array().ok_or("allOf required must be an array")?;
                 for item in b {
                     if !a.contains(item) { a.push(item.clone()); }
                 }
+            } else {
+                left.insert(key, value);
             }
-            ("properties", Some(existing)) => {
+            continue;
+        }
+
+        if key == "properties" {
+            if let Some(existing) = left.get_mut(&key) {
                 let a = existing.as_object_mut().ok_or("allOf properties must be an object")?;
                 let b = value.as_object().ok_or("allOf properties must be an object")?;
                 for (name, property) in b {
@@ -196,10 +202,18 @@ fn merge_schema_objects(mut left: Map<String, Value>, right: Map<String, Value>)
                         a.insert(name.clone(), property.clone());
                     }
                 }
+            } else {
+                left.insert(key, value);
             }
-            (_, Some(existing)) if *existing == value => {}
-            (_, Some(_)) => return Err(format!("allOf has conflicting '{key}' constraints; refusing lossy conversion")),
-            (_, None) => { left.insert(key, value); }
+            continue;
+        }
+
+        if let Some(existing) = left.get(&key) {
+            if existing != &value {
+                return Err(format!("allOf has conflicting '{key}' constraints; refusing lossy conversion"));
+            }
+        } else {
+            left.insert(key, value);
         }
     }
     Ok(left)
