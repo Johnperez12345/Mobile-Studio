@@ -594,11 +594,14 @@ pub fn init_from_settings() {
     #[cfg(target_os = "android")]
     if !rustudio_core::rustudio_settings::android_black_theme_migration_done() {
         let env_theme = std::env::var("RUSTUDIO_THEME").ok().filter(|v| !v.trim().is_empty());
-        if env_theme.is_none() {
+        // Only migrate the previous Android Light default. Keep an explicit
+        // Christmas or imported theme selected by the user.
+        let migrate_previous_light_default = env_theme.is_none() && saved.eq_ignore_ascii_case("light");
+        if migrate_previous_light_default {
             let _ = set_active_internal("dark", true);
         }
         rustudio_core::rustudio_settings::mark_android_black_theme_migration_done();
-        if env_theme.is_none() {
+        if migrate_previous_light_default {
             return;
         }
     }
