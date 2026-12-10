@@ -255,97 +255,105 @@ pub fn dark_palette() -> ThemePalette {
     }
 }
 
-/// Built-in crisp modern studio Light theme (`light`).
+/// Built-in Roblox-Studio-inspired neutral Light theme (`light`).
+/// Uses the familiar soft gray editor chrome, white panels, and clear blue selection
+/// accents while keeping Mobile Studio's own identity and assets.
 pub fn light_palette() -> ThemePalette {
     ThemePalette {
         is_light: true,
 
-        // Core Surfaces
-        canvas: rgb(0xEA, 0xEE, 0xF5),
-        bar: rgb(0xF4, 0xF6, 0xFA),
-        chrome: rgb(0xF4, 0xF6, 0xFA),
-        panel: rgb(0xFF, 0xFF, 0xFF),
-        panel_alt: rgb(0xF0, 0xF3, 0xF8),
+        // Core Surfaces — classic neutral desktop-studio chrome
+        canvas: rgb(0xE5, 0xE7, 0xEB),
+        bar: rgb(0xF4, 0xF4, 0xF4),
+        chrome: rgb(0xEB, 0xEB, 0xEB),
+        panel: rgb(0xF8, 0xF8, 0xF8),
+        panel_alt: rgb(0xEF, 0xEF, 0xEF),
         card: rgb(0xFF, 0xFF, 0xFF),
-        card_hover: rgb(0xF4, 0xF7, 0xFC),
-        input_bg: rgb(0xF0, 0xF3, 0xF8),
-        pill_bg: rgb(0xF0, 0xF3, 0xF8),
-        pill_hover: rgb(0xE2, 0xE8, 0xF2),
+        card_hover: rgb(0xF0, 0xF5, 0xFA),
+        input_bg: rgb(0xFF, 0xFF, 0xFF),
+        pill_bg: rgb(0xE8, 0xE8, 0xE8),
+        pill_hover: rgb(0xD9, 0xE8, 0xF6),
         popup_bg: rgb(0xFF, 0xFF, 0xFF),
-        overlay_scrim: rgba(0x0F, 0x17, 0x2A, 0x66),
+        overlay_scrim: rgba(0x20, 0x28, 0x32, 0x66),
 
         // Borders & Dividers
-        border: rgb(0xD0, 0xD7, 0xE2),
-        border_subtle: rgb(0xE2, 0xE8, 0xF0),
-        border_strong: rgb(0x94, 0xA3, 0xB8),
-        divider: rgb(0xD0, 0xD7, 0xE2),
+        border: rgb(0xC8, 0xCC, 0xD1),
+        border_subtle: rgb(0xDD, 0xE0, 0xE4),
+        border_strong: rgb(0x9A, 0xA3, 0xAD),
+        divider: rgb(0xD0, 0xD3, 0xD7),
 
         // Text
-        text: rgb(0x11, 0x18, 0x27),
-        text_muted: rgb(0x4B, 0x55, 0x63),
-        text_dim: rgb(0x6B, 0x72, 0x80),
+        text: rgb(0x24, 0x28, 0x2D),
+        text_muted: rgb(0x55, 0x5D, 0x66),
+        text_dim: rgb(0x78, 0x80, 0x89),
         text_on_accent: rgb(0xFF, 0xFF, 0xFF),
 
-        // Accents & Semantic
-        accent: rgb(0x1D, 0x63, 0xFF),
-        accent_hover: rgb(0x15, 0x53, 0xE0),
-        accent_soft: rgba(0x1D, 0x63, 0xFF, 0x22),
-        accent_secondary: rgb(0x02, 0x84, 0xC7),
-        success: rgb(0x16, 0xA3, 0x4A),
-        warning: rgb(0xD9, 0x77, 0x06),
-        danger: rgb(0xDC, 0x26, 0x26),
-        info: rgb(0x02, 0x84, 0xC7),
+        // Accents & Semantic — familiar Studio blue, not Roblox branding
+        accent: rgb(0x00, 0x78, 0xD4),
+        accent_hover: rgb(0x00, 0x66, 0xB8),
+        accent_soft: rgba(0x00, 0x78, 0xD4, 0x24),
+        accent_secondary: rgb(0x35, 0x91, 0xD8),
+        success: rgb(0x20, 0x8A, 0x45),
+        warning: rgb(0xB8, 0x70, 0x00),
+        danger: rgb(0xC9, 0x32, 0x32),
+        info: rgb(0x00, 0x78, 0xD4),
 
         // Selection & Tabs
-        selection: rgb(0xDB, 0xEA, 0xFE),
-        selection_text: rgb(0x1E, 0x3A, 0x8A),
+        selection: rgb(0xC9, 0xE4, 0xFA),
+        selection_text: rgb(0x13, 0x3C, 0x5C),
         tab_active: rgb(0xFF, 0xFF, 0xFF),
-        tab_inactive: rgb(0xEC, 0xF0, 0xF6),
-        tab_hover: rgb(0xE2, 0xE8, 0xF2),
-        hover: rgb(0xE5, 0xEB, 0xF4),
+        tab_inactive: rgb(0xE5, 0xE5, 0xE5),
+        tab_hover: rgb(0xD9, 0xE8, 0xF6),
+        hover: rgb(0xE3, 0xEF, 0xF8),
 
         // Scrollbars & Controls
-        scrollbar_bg: rgb(0xF1, 0xF5, 0xF9),
-        scrollbar_thumb: rgb(0xB8, 0xC4, 0xD6),
-        checkbox_bg: rgb(0xF0, 0xF3, 0xF8),
-        slider_track: rgb(0xD8, 0xE0, 0xEC),
-        slider_fill: rgb(0x1D, 0x63, 0xFF),
+        scrollbar_bg: rgb(0xE9, 0xEA, 0xEC),
+        scrollbar_thumb: rgb(0xB5, 0xBB, 0xC2),
+        checkbox_bg: rgb(0xFF, 0xFF, 0xFF),
+        slider_track: rgb(0xD1, 0xD5, 0xDA),
+        slider_fill: rgb(0x00, 0x78, 0xD4),
 
-        // Specialized Panels
-        start_sidebar: rgb(0xF4, 0xF6, 0xFA),
-        start_canvas: rgb(0xEA, 0xEE, 0xF5),
+        // Specialized Panels — Start Page
+        start_sidebar: rgb(0xEB, 0xEB, 0xEB),
+        start_canvas: rgb(0xE5, 0xE7, 0xEB),
         start_card: rgb(0xFF, 0xFF, 0xFF),
-        start_card_hover: rgb(0xF4, 0xF7, 0xFC),
+        start_card_hover: rgb(0xF0, 0xF5, 0xFA),
 
-        explorer_row_alt: rgb(0xF8, 0xFA, 0xFC),
-        explorer_selected: rgb(0xDB, 0xEA, 0xFE),
+        // Explorer
+        explorer_row_alt: rgb(0xF1, 0xF2, 0xF3),
+        explorer_selected: rgb(0xC9, 0xE4, 0xFA),
 
-        output_info: rgb(0x03, 0x69, 0xA1),
-        output_warn: rgb(0xB4, 0x53, 0x09),
-        output_error: rgb(0xDC, 0x26, 0x26),
-        output_print: rgb(0x11, 0x18, 0x27),
+        // Output
+        output_info: rgb(0x00, 0x66, 0xA8),
+        output_warn: rgb(0x9A, 0x60, 0x00),
+        output_error: rgb(0xC9, 0x32, 0x32),
+        output_print: rgb(0x24, 0x28, 0x2D),
 
-        anim_bg: rgb(0xF4, 0xF6, 0xFA),
-        anim_header: rgb(0xE8, 0xED, 0xF5),
-        anim_track_even: rgb(0xFF, 0xFF, 0xFF),
-        anim_track_odd: rgb(0xF6, 0xF8, 0xFC),
-        anim_playhead: rgb(0x1D, 0x63, 0xFF),
-        anim_keyframe: rgb(0x25, 0x63, 0xEB),
-        anim_keyframe_selected: rgb(0xD9, 0x77, 0x06),
-        anim_accent: rgb(0x1D, 0x63, 0xFF),
-        anim_event: rgb(0x7C, 0x3A, 0xED),
+        // Animation Editor
+        anim_bg: rgb(0xF0, 0xF0, 0xF0),
+        anim_header: rgb(0xE5, 0xE5, 0xE5),
+        anim_track_even: rgb(0xFA, 0xFA, 0xFA),
+        anim_track_odd: rgb(0xF1, 0xF1, 0xF1),
+        anim_playhead: rgb(0x00, 0x78, 0xD4),
+        anim_keyframe: rgb(0x35, 0x91, 0xD8),
+        anim_keyframe_selected: rgb(0xE0, 0x91, 0x00),
+        anim_accent: rgb(0x00, 0x78, 0xD4),
+        anim_event: rgb(0x80, 0x55, 0xB8),
 
-        script_bg: rgb(0xFA, 0xFB, 0xFD),
-        script_gutter: rgb(0xF0, 0xF3, 0xF8),
-        script_line_highlight: rgba(0xDB, 0xEA, 0xFE, 0xA0),
+        // Script Editor — readable neutral code surface
+        script_bg: rgb(0xFA, 0xFA, 0xFA),
+        script_gutter: rgb(0xF0, 0xF0, 0xF0),
+        script_line_highlight: rgba(0x00, 0x78, 0xD4, 0x16),
 
-        status_bar: rgb(0xF4, 0xF6, 0xFA),
-        status_playing: rgb(0x15, 0x80, 0x3D),
+        // Status Bar
+        status_bar: rgb(0xE7, 0xE7, 0xE7),
+        status_playing: rgb(0xD8, 0xF0, 0xDF),
 
-        joystick_bg: rgb(0xF4, 0xF7, 0xFC),
-        joystick_ring: rgb(0x33, 0x41, 0x55),
-        joystick_knob: rgb(0x47, 0x55, 0x69),
-        joystick_accent: rgb(0x1D, 0x63, 0xFF),
+        // Editor Joystick
+        joystick_bg: rgb(0xF0, 0xF2, 0xF4),
+        joystick_ring: rgb(0x4C, 0x59, 0x68),
+        joystick_knob: rgb(0xFF, 0xFF, 0xFF),
+        joystick_accent: rgb(0x00, 0x78, 0xD4),
     }
 }
 
@@ -581,8 +589,16 @@ pub fn init_from_settings() {
         s.loaded_dir = true;
     }
     let saved = rustudio_core::rustudio_settings::active_theme();
+    // Give Android installs the familiar neutral Studio workspace on first
+    // launch after this update. Persist the migration once so a user who
+    // later selects Dark or a custom theme keeps that choice on next launch.
+    #[cfg(target_os = "android")]
+    if saved.eq_ignore_ascii_case("dark") {
+        let _ = set_active_internal("light", true);
+        return;
+    }
     if !set_active_internal(&saved, false) {
-        let _ = set_active_internal("dark", false);
+        let _ = set_active_internal("light", cfg!(target_os = "android"));
     }
 }
 
@@ -1496,6 +1512,17 @@ mod tests {
                 spec.name
             );
         }
+    }
+
+    #[test]
+    fn studio_light_palette_uses_neutral_chrome_and_blue_selection() {
+        let p = light_palette();
+        assert!(p.is_light);
+        assert_eq!(p.bar, Color32::from_rgb(0xF4, 0xF4, 0xF4));
+        assert_eq!(p.chrome, Color32::from_rgb(0xEB, 0xEB, 0xEB));
+        assert_eq!(p.panel, Color32::from_rgb(0xF8, 0xF8, 0xF8));
+        assert_eq!(p.accent, Color32::from_rgb(0x00, 0x78, 0xD4));
+        assert_eq!(p.explorer_selected, Color32::from_rgb(0xC9, 0xE4, 0xFA));
     }
 
     #[test]
