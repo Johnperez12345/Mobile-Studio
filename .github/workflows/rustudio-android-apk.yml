@@ -165,7 +165,9 @@ jobs:
 
           # xbuild does not package this fork's custom Java Activity classes.
           # Add classes.dex, align the archive, then sign the final APK.
-          zip -q -d "$apk" 'META-INF/*' || true
+          if unzip -Z1 "$apk" | grep -q '^META-INF/'; then
+            zip -q -d "$apk" 'META-INF/*'
+          fi
           zip -q -j "$apk" "$dex"
 
           aligned="${apk%.apk}-aligned.apk"
@@ -177,11 +179,24 @@ jobs:
             : "${MOBILE_STUDIO_SIGNING_KEY_ALIAS:?Missing MOBILE_STUDIO_SIGNING_KEY_ALIAS secret}"
             : "${MOBILE_STUDIO_SIGNING_STORE_PASSWORD:?Missing MOBILE_STUDIO_SIGNING_STORE_PASSWORD secret}"
             : "${MOBILE_STUDIO_SIGNING_KEY_PASSWORD:?Missing MOBILE_STUDIO_SIGNING_KEY_PASSWORD secret}"
-            printf '%s' "$MOBILE_STUDIO_SIGNING_KEY_BASE64" | base64 --decode > "$key"
+            # GitHub secrets may be pasted with line breaks; remove whitespace only.
+            signing_b64="$(printf '%s' "$MOBILE_STUDIO_SIGNING_KEY_BASE64" | tr -d '[:space:]')"
+            if ! printf '%s' "$signing_b64" | base64 --decode > "$key"; then
+              echo "::error::MOBILE_STUDIO_SIGNING_KEY_BASE64 is not valid Base64. Re-encode the original .jks/.keystore file and replace this secret with the complete Base64 output."
+              exit 1
+            fi
             chmod 600 "$key"
+            if ! keytool -list -keystore "$key" -storepass "$MOBILE_STUDIO_SIGNING_STORE_PASSWORD" >/dev/null 2>&1; then
+              echo "::error::The decoded signing file is not a readable Java keystore, or MOBILE_STUDIO_SIGNING_STORE_PASSWORD is incorrect."
+              exit 1
+            fi
             signing_alias="$MOBILE_STUDIO_SIGNING_KEY_ALIAS"
             store_pass="$MOBILE_STUDIO_SIGNING_STORE_PASSWORD"
             key_pass="$MOBILE_STUDIO_SIGNING_KEY_PASSWORD"
+            if ! keytool -list -keystore "$key" -storepass "$store_pass" -alias "$signing_alias" >/dev/null 2>&1; then
+              echo "::error::MOBILE_STUDIO_SIGNING_KEY_ALIAS does not exist in the configured keystore, or the store password is incorrect."
+              exit 1
+            fi
             echo "Signing with the persistent Mobile Studio release key."
           else
             echo "::warning::Persistent release signing secrets are not configured; this APK will use a temporary CI key and cannot sign compatible future updates."
