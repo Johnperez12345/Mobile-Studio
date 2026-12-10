@@ -28,12 +28,16 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
     }
 
     if let Some(one_of) = base.remove("oneOf") {
-        if !base.contains_key("anyOf") {
-            base.insert("anyOf".into(), one_of);
+        if base.contains_key("anyOf") {
+            return Err("schema combines oneOf and anyOf; refusing to weaken their intersection".into());
         }
+        base.insert("anyOf".into(), one_of);
     }
 
     if let Some(types) = base.get("type").and_then(Value::as_array).cloned() {
+        if base.contains_key("anyOf") {
+            return Err("schema combines a type union with anyOf; refusing to drop either constraint".into());
+        }
         let mut branches = Vec::new();
         let mut nullable = base.get("nullable").and_then(Value::as_bool).unwrap_or(false);
         for kind in types {
@@ -70,10 +74,28 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
 
     if let Some(any_of) = base.get("anyOf").and_then(Value::as_array).cloned() {
         let mut out = Map::new();
+        let mut notes = Vec::new();
         for (key, value) in &base {
             if key == "anyOf" { continue; }
-            if is_supported_key(key) {
-                out.insert(key.clone(), value.clone());
+            match key.as_str() {
+                "type" | "nullable" | "required" | "format" | "description" | "enum" => {
+                    out.insert(key.clone(), value.clone());
+                }
+                "properties" => {
+                    let props = value.as_object().ok_or("properties must be an object")?;
+                    let mut clean = Map::new();
+                    for (name, property) in props {
+                        clean.insert(name.clone(), sanitize(property)?);
+                    }
+                    out.insert(key.clone(), Value::Object(clean));
+                }
+                "items" => {
+                    out.insert(key.clone(), sanitize(value)?);
+                }
+                "additionalProperties" => notes.push(format!("Additional properties constraint: {value}")),
+                "$schema" | "$id" => {}
+                "title" => notes.push(format!("Title: {value}")),
+                _ => notes.push(format!("{key}: {value}")),
             }
         }
         let mut branches = Vec::with_capacity(any_of.len());
@@ -81,6 +103,12 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
             branches.push(sanitize(branch)?);
         }
         out.insert("anyOf".into(), Value::Array(branches));
+        if !notes.is_empty() {
+            let old = out.get("description").and_then(Value::as_str).unwrap_or("");
+            let note = format!("Schema notes (preserve these constraints): {}", notes.join("; "));
+            let combined = if old.is_empty() { note } else { format!("{old} {note}") };
+            out.insert("description".into(), json!(combined));
+        }
         return Ok(Value::Object(out));
     }
 
