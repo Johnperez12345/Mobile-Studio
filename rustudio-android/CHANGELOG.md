@@ -407,3 +407,7 @@ A major Android stability, UI/UX, scripting, and Roblox Studio parity release, p
 - **Licensing & Docs**:
   - Simplified repository licensing to **MIT-only** (`LICENSE-MIT`) and cleaned up documentation links.
 
+
+## Unreleased
+
+- Android phone editor: the full Studio ribbon now scrolls horizontally in portrait mode, keeping its existing tools reachable without shrinking the whole editor.
