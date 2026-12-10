@@ -6567,7 +6567,20 @@ impl RustudioApp {
                     )
                     .show(ui, |ui| {
                         let _p = rustudio_core::bench::scope("ribbon");
-                        ed.studio_ribbon(ui);
+                        // On a phone, keep the full ribbon available without forcing
+                        // the entire editor to zoom out or clipping its tool groups.
+                        let screen = ui.ctx().viewport_rect();
+                        let mobile_portrait = cfg!(target_os = "android")
+                            && screen.width() < 700.0
+                            && screen.height() > screen.width();
+                        if mobile_portrait {
+                            egui::ScrollArea::horizontal()
+                                .id_salt("mobile_studio_ribbon")
+                                .auto_shrink([false, true])
+                                .show(ui, |ui| ed.studio_ribbon(ui));
+                        } else {
+                            ed.studio_ribbon(ui);
+                        }
                     });
                 let tr = toolbar_resp.response.rect;
                 ui.painter().hline(tr.x_range(), tr.max.y, egui::Stroke::new(1.0, theme::current().divider));
