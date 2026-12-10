@@ -15,7 +15,7 @@ use crate::app::Editor;
 use rustudio_core::doc::{DocKind, Document};
 use crate::icons;
 
-const ROW_H: f32 = if cfg!(target_os = "android") { 30.0 } else { 20.0 };
+const ROW_H: f32 = if cfg!(target_os = "android") { 36.0 } else { 20.0 };
 const INDENT: f32 = 14.0;
 /// Hovering a collapsed row this long while dragging expands it.
 const AUTO_EXPAND_S: f32 = 0.6;
@@ -386,7 +386,12 @@ impl Editor {
                 let pad_x = if compact_hdr { 4.0 } else { 6.0 };
                 let gap = if compact_hdr { 3.0 } else { 4.0 };
                 let btn_w = pad_x + box_sz + gap + label_galley.size().x + pad_x;
-                let btn_h = ui.spacing().interact_size.y.max(20.0);
+                let min_btn_h = if cfg!(target_os = "android") {
+                    36.0
+                } else {
+                    20.0
+                };
+                let btn_h = ui.spacing().interact_size.y.max(min_btn_h);
                 let (btn_rect, btn_resp) = ui.allocate_exact_size(Vec2::new(btn_w, btn_h), Sense::click());
                 let btn_resp = btn_resp
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -421,17 +426,20 @@ impl Editor {
                 }
 
                 let search_w = (ui.available_width() - 2.0).max(40.0);
-                let r = ui.add(
-                    egui::TextEdit::singleline(&mut self.explorer.filter)
-                        .hint_text("Search")
-                        .desired_width(search_w),
-                );
+                let mut search_edit = egui::TextEdit::singleline(&mut self.explorer.filter)
+                    .hint_text("Search")
+                    .desired_width(search_w);
+                if cfg!(target_os = "android") {
+                    search_edit = search_edit.min_size(Vec2::new(40.0, 36.0));
+                }
+                let r = ui.add(search_edit);
                 self.ui_rects.insert("explorer.search", r.rect);
                 // An "x" inside the box's right end clears the search.
                 if !self.explorer.filter.is_empty() {
+                    let clear_hit_size = if cfg!(target_os = "android") { 28.0 } else { 14.0 };
                     let x_rect = Rect::from_center_size(
-                        Pos2::new(r.rect.max.x - 10.0, r.rect.center().y),
-                        Vec2::splat(14.0),
+                        Pos2::new(r.rect.max.x - clear_hit_size * 0.5 - 2.0, r.rect.center().y),
+                        Vec2::splat(clear_hit_size),
                     );
                     let x = ui.interact(x_rect, egui::Id::new("explorer_search_clear"), Sense::click());
                     let x = x.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Clear search");
@@ -797,7 +805,11 @@ impl Editor {
             let plus_x = (text_pos.x + name_w + 6.0 + 8.0)
                 .min(vis_right - 10.0)
                 .max(rect.min.x + 10.0);
-            let pr = Rect::from_center_size(Pos2::new(plus_x, rect.center().y), Vec2::splat(16.0));
+            let plus_hit_size = if touch_mode { 28.0 } else { 16.0 };
+            let pr = Rect::from_center_size(
+                Pos2::new(plus_x, rect.center().y),
+                Vec2::splat(plus_hit_size),
+            );
             let resp = ui.interact(pr, egui::Id::new(("explorer_plus", r)), Sense::click());
             (pr, Some(resp))
         } else {
@@ -1352,6 +1364,15 @@ mod tests {
     use rbx_dom_weak::InstanceBuilder;
 
     #[test]
+    fn explorer_rows_and_floating_controls_respect_platform_sizes() {
+        // Keep Android tree rows tall enough for reliable finger selection.
+        assert_eq!(ROW_H, if cfg!(target_os = "android") { 36.0 } else { 20.0 });
+        // The mobile window title bar and resize affordance must remain touch-sized.
+        assert!(crate::mobile_windows::TITLE_BAR_HEIGHT_TOUCH >= 40.0);
+        assert!(crate::mobile_windows::RESIZE_CORNER_HIT >= 32.0);
+    }
+
+    #[test]
     fn search_keeps_the_parent_chain() {
         let mut doc = Document::new_place();
         let ws = doc.default_parent();
@@ -1464,3 +1485,4 @@ mod tests {
         assert!(can_export_explorer_row(&doc, &scene, &[base_part], empty_folder, false, true));
     }
 }
+

@@ -6517,32 +6517,88 @@ impl RustudioApp {
         let hide_ribbon_for_kb = false;
         let ed = &mut self.ed;
 
+        // The phone editor uses a compact app bar and floating viewport tools.
+        let screen = ctx.viewport_rect();
+        let mobile_portrait = cfg!(target_os = "android")
+            && screen.width() < 700.0
+            && screen.height() > screen.width();
+
+        // On Android, enter the floating viewport-tool layout when the user
+        // switches into portrait. This gives the 3D workspace more vertical
+        // room while keeping the existing expand control available. Do not
+        // force it every frame: the user can still expand the ribbon manually.
+        #[cfg(target_os = "android")]
+        {
+            let portrait = mobile_portrait;
+            let was_portrait = ctx.data(|d| {
+                d.get_temp::<bool>(egui::Id::new("mobile_studio_portrait_layout"))
+                    .unwrap_or(false)
+            });
+            if portrait && !was_portrait {
+                ed.ui.ribbon_collapsed = true;
+            }
+            ctx.data_mut(|d| {
+                d.insert_temp(egui::Id::new("mobile_studio_portrait_layout"), portrait);
+            });
+        }
+
         {
             let _p = rustudio_core::bench::scope("editor_chrome");
-            let menu_resp = egui::Panel::top("menu")
-                .frame(
-                    egui::Frame::new()
-                        .fill(theme::current().bar)
-                        .inner_margin(egui::Margin::symmetric(10, 4)),
-                )
-                .show(ui, |ui| {
-                    let _p = rustudio_core::bench::scope("menu_bar");
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-                        crate::icons::logo(ui, 18.0);
-                        let product_name = if cfg!(target_os = "android") { "Mobile Studio" } else { "rustudio" };
-                        ui.label(
-                            RichText::new(product_name)
-                                .size(14.0)
-                                .strong()
-                                .color(theme::current().text),
-                        );
-                        ui.add_space(6.0);
-                        ed.studio_menu_bar(ui);
+            if mobile_portrait {
+                let menu_resp = egui::Panel::top("mobile_app_bar")
+                    .exact_size(42.0)
+                    .frame(
+                        egui::Frame::new()
+                            .fill(theme::current().bar)
+                            .inner_margin(egui::Margin::symmetric(12, 4)),
+                    )
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 8.0;
+                            crate::icons::logo(ui, 20.0);
+                            let dirty = if ed.game.doc.dirty() { " •" } else { "" };
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(format!("{}{}", ed.game.doc.title, dirty))
+                                        .size(14.0)
+                                        .strong()
+                                        .color(theme::current().text),
+                                )
+                                .truncate(),
+                            );
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui.menu_button("☰", |ui| ed.studio_mobile_menu(ui));
+                            });
+                        });
                     });
-                });
-            let mr = menu_resp.response.rect;
-            ui.painter().hline(mr.x_range(), mr.max.y, egui::Stroke::new(1.0, theme::current().divider));
+                let mr = menu_resp.response.rect;
+                ui.painter().hline(mr.x_range(), mr.max.y, egui::Stroke::new(1.0, theme::current().divider));
+            } else {
+                let menu_resp = egui::Panel::top("menu")
+                    .frame(
+                        egui::Frame::new()
+                            .fill(theme::current().bar)
+                            .inner_margin(egui::Margin::symmetric(10, 4)),
+                    )
+                    .show(ui, |ui| {
+                        let _p = rustudio_core::bench::scope("menu_bar");
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            crate::icons::logo(ui, 18.0);
+                            let product_name = if cfg!(target_os = "android") { "Mobile Studio" } else { "rustudio" };
+                            ui.label(
+                                RichText::new(product_name)
+                                    .size(14.0)
+                                    .strong()
+                                    .color(theme::current().text),
+                            );
+                            ui.add_space(6.0);
+                            ed.studio_menu_bar(ui);
+                        });
+                    });
+                let mr = menu_resp.response.rect;
+                ui.painter().hline(mr.x_range(), mr.max.y, egui::Stroke::new(1.0, theme::current().divider));
+            }
             let testbar_resp = egui::Panel::top("testbar")
                 .frame(
                     egui::Frame::new()
@@ -6567,7 +6623,20 @@ impl RustudioApp {
                     )
                     .show(ui, |ui| {
                         let _p = rustudio_core::bench::scope("ribbon");
-                        ed.studio_ribbon(ui);
+                        // On a phone, keep the full ribbon available without forcing
+                        // the entire editor to zoom out or clipping its tool groups.
+                        let screen = ui.ctx().viewport_rect();
+                        let mobile_portrait = cfg!(target_os = "android")
+                            && screen.width() < 700.0
+                            && screen.height() > screen.width();
+                        if mobile_portrait {
+                            egui::ScrollArea::horizontal()
+                                .id_salt("mobile_studio_ribbon")
+                                .auto_shrink([false, true])
+                                .show(ui, |ui| ed.studio_ribbon(ui));
+                        } else {
+                            ed.studio_ribbon(ui);
+                        }
                     });
                 let tr = toolbar_resp.response.rect;
                 ui.painter().hline(tr.x_range(), tr.max.y, egui::Stroke::new(1.0, theme::current().divider));

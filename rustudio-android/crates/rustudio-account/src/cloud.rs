@@ -1974,7 +1974,6 @@ fn upload_asset_with_data(
             "expectedPrice": 0,
         },
     });
-    let (content_type, body) = asset_upload::multipart(&request, filename, mime, bytes);
     let cookie = session.cookie();
     let error = |detail: String| {
         if cookie.appears_in(&detail) || session.cookie().appears_in(&detail) {
@@ -1999,21 +1998,39 @@ fn upload_asset_with_data(
         return upload_mesh_legacy_at(session, data_base, display_name, description, group_id, bytes);
     }
     let url = format!("{apis}{ASSETS_PATH}");
-    let (status, text) = session
-        .send_csrf_with_timeout("POST", &url, &content_type, &body, Some(Duration::from_secs(120)))
-        .map_err(|e| error(e.0))?;
-    if asset_type == "Animation" && (400..500).contains(&status) && status != 401 {
-        return upload_animation_legacy_at(session, data_base, display_name, description, group_id, bytes)
-            .or_else(|legacy_err| {
-                let detail = error_message(&text).unwrap_or(text);
-                let primary_short: String = detail.trim().chars().take(140).collect();
-                Err(error(format!(
-                    "HTTP {status}: {primary_short} (legacy fallback failed: {})",
-                    legacy_err.0
-                )))
-            });
-    }
-    let initial = check_reply(status, text)?;
+    let initial = if bytes.len() > asset_upload::MULTIPART_THRESHOLD {
+        // Large assets must use Roblox's chunked upload route. Sending a
+        // large .rbxm/.rbxmx as one multipart body can be rejected by the
+        // single-request size limit before Roblox creates an operation.
+        asset_upload::multipart_upload(
+            session,
+            apis,
+            "POST",
+            &format!("{url}:multipartUpload"),
+            &request,
+            mime,
+            bytes,
+            error,
+            check_reply,
+        )?
+    } else {
+        let (content_type, body) = asset_upload::multipart(&request, filename, mime, bytes);
+        let (status, text) = session
+            .send_csrf_with_timeout("POST", &url, &content_type, &body, Some(Duration::from_secs(120)))
+            .map_err(|e| error(e.0))?;
+        if asset_type == "Animation" && (400..500).contains(&status) && status != 401 {
+            return upload_animation_legacy_at(session, data_base, display_name, description, group_id, bytes)
+                .or_else(|legacy_err| {
+                    let detail = error_message(&text).unwrap_or(text);
+                    let primary_short: String = detail.trim().chars().take(140).collect();
+                    Err(error(format!(
+                        "HTTP {status}: {primary_short} (legacy fallback failed: {})",
+                        legacy_err.0
+                    )))
+                });
+        }
+        check_reply(status, text)?
+    };
     let operation = asset_upload::wait_for_operation(
         &initial,
         &format!("{apis}{OPERATIONS_PATH}"),

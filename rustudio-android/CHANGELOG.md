@@ -5,6 +5,8 @@
 Android `versionCode 16842773` — 5 signed APKs (`universal`, `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) + `SHA256SUMS-android.txt`.
 
 ### Fixes
+- **Mobile Studio Home (Android portrait):** Replaced the space-consuming desktop sidebar with a horizontally scrollable bottom navigation dock for New, Open, Home, Recent, Files, My Experiences, and Shared, while retaining the existing URL/place-ID open field and desktop/tablet navigation.
+- **Android touch ergonomics:** Increased Explorer tree rows to 36 pt, enlarged the Explorer multi-select/search/clear/quick-insert hit targets, and raised Script Editor orientation/fullscreen and helper-toolbar controls to 36–40 pt so common actions are easier to tap accurately on phones.
 - **Critical Plugin / Auto-Recovery ANR Deadlock (`ReasonCode 6`):** Fixed a re-entrant `egui::Context` `parking_lot::RwLock` deadlock in `Editor::plugin_widget_ui` where holding `ctx.input(...)` while calling `ctx.layer_id_at(p)` deadlocked permanently against background `ctx.request_repaint()` calls (fixing freezes when opening plugins like VFX Studio or when Auto-Recovery appeared over plugin widgets).
 - **UI Designer Touch Dragging (`StarterGui`):** Fixed Android touch dragging of selected 2D `GuiObject`s (`ImageButton`, `ImageLabel`, `Frame`, etc.) — stopped Frame-2 `drag_started_by` from resetting active `GUI_DRAG`, proportionally clamped touch resize-handle hit radii so small button bodies remain draggable, preserved active 2D drags across floating overlays, and prevented eager `UIEditor` / `direct_drag` padding from blocking native 2D drags or quick-action taps.
 - **Free Cam Touch Regression:** Restored the 3D hit-test guard on `Zones::plugin_exclusive_mouse`, restricted `CoreGui` `direct_drag` rects to actual interactive drag/scrollbar/button widgets, and excluded full-viewport non-selected background `StarterGui` frames from hijacking 1-finger Free Cam orbit.
@@ -404,3 +406,14 @@ A major Android stability, UI/UX, scripting, and Roblox Studio parity release, p
   - Fixed ColorSequence/NumberSequence dialog vanishing on tap, `ColorDialog` Hue×Saturation dragging from black, Android property sliders on unset default properties, `UDim`/`UDim2` and `BrickColor` Attributes, and Edit-mode viewport safe-area clipping.
 - **Licensing & Docs**:
   - Simplified repository licensing to **MIT-only** (`LICENSE-MIT`) and cleaned up documentation links.
+
+
+## Unreleased
+
+- **Gemini tool-schema compatibility foundation:** Added a recursive JSON Schema normalizer with unit coverage for unsupported `oneOf`/`anyOf`, nullable type arrays, nested properties/items, and enum-only schemas. This is provider groundwork; the Gemini chat UI and tool execution integration are still pending.
+
+- **Roblox large asset publishing:** Connected the existing 7 MiB chunked-upload implementation to the Roblox Assets API for large Model, Animation, and other asset uploads. Smaller uploads keep the existing multipart path, and the existing Animation fallback is preserved for single-part failures.
+
+- Android phone editor: portrait mode now uses a compact project app bar with a vertical overflow menu, replacing the desktop menu row while keeping all existing menu actions available. The floating viewport tool palette opens automatically on entering portrait and can still be expanded; landscape behavior is unchanged.
+- Legacy MCP cleanup: saved relay settings pointing to `nova-online-panel.vercel.app` are migrated to the current Mobile Studio relay on load.
+- Visual refresh: the Android default theme now uses a classic Studio-inspired light workspace — neutral gray toolbars, clean white panels, readable dark text, blue selection/focus states, and matching Explorer, Properties, Output, and Script Editor surfaces. The user's later theme choice is preserved.
