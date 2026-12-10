@@ -518,6 +518,7 @@ mod tests {
             ToolResult::text("ok")
         };
         let reply = handle_message(&call_msg, &json!({}), true, &mut call).response.unwrap();
+        drop(call);
         assert_eq!(reply["result"]["isError"], false);
         assert_eq!(received.unwrap()["properties"]["Transparency"], json!(0.5));
     }
@@ -534,6 +535,7 @@ mod tests {
             ToolResult::text("ok")
         };
         let _ = handle_message(&msg, &json!({}), true, &mut call);
+        drop(call);
         assert_eq!(received.unwrap(), json!({}));
     }
 
