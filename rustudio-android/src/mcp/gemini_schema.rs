@@ -182,10 +182,6 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
     Ok(Value::Object(out))
 }
 
-fn is_supported_key(key: &str) -> bool {
-    matches!(key, "type" | "nullable" | "required" | "format" | "description" | "properties" | "items" | "enum" | "anyOf")
-}
-
 fn enum_text(value: &Value) -> String {
     value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string())
 }
