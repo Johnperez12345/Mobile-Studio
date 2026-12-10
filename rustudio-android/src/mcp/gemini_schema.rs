@@ -142,6 +142,11 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
         if let Some(extra) = base.get("additionalProperties") {
             description.push_str(&format!(" Additional property schema: {extra}."));
         }
+        for (key, constraint) in &base {
+            if !matches!(key.as_str(), "type" | "description" | "additionalProperties") {
+                description.push_str(&format!(" {key} constraint: {constraint}."));
+            }
+        }
         out.insert("description".into(), json!(description));
         return Ok(Value::Object(out));
     }
