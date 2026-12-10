@@ -194,7 +194,7 @@ pub fn list_gemini() -> Result<Vec<J>, String> {
                     "type":"string",
                     "description":"Internal compatibility placeholder. Do not provide a value."
                 }));
-                let desc = tool.get("description").and_then(J::as_str).unwrap_or("");
+                let desc = tool.get("description").and_then(J::as_str).unwrap_or("").to_owned();
                 tool["description"] = json!(format!("{desc} This tool takes no arguments; ignore the internal placeholder property."));
             }
         }
