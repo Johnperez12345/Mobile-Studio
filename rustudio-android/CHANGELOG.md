@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Mobile Studio v1.3.0
+
+### Improvements
+- **Roblox Studio-inspired black theme:** Updated the default dark palette and legacy UI colors to neutral charcoal/black surfaces, gray panel borders, readable white text, and familiar blue selection accents. The optional Light and Christmas themes remain available.
+- **Gemini MCP compatibility:** Added a dedicated schema adapter for Gemini tool declarations. Union types are represented with `anyOf`, nullable types are retained, free-form object arguments are JSON-encoded and restored before the original MCP handler runs, and unsupported schema intersections fail safely instead of silently changing tool meaning.
+- **Gemini MCP detection:** Supports Gemini client identification, `?schema=gemini` / `?compat=gemini` HTTP query options, and `RUSTUDIO_MCP_SCHEMA=gemini` for the stdio bridge.
+- **Regression coverage:** Added tests for unions, nullable values, free-form objects, arrays, numeric enums, no-argument tools, and MCP argument restoration.
+
+
 ## v1.1.2 (2026-12-05)
 
 Android `versionCode 16842773` — 5 signed APKs (`universal`, `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) + `SHA256SUMS-android.txt`.
