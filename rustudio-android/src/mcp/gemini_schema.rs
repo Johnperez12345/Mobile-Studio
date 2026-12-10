@@ -1,0 +1,336 @@
+//! Loss-aware adapter from the MCP tool schemas to Gemini function declarations.
+//!
+//! Gemini's GenerateContent function schema supports a subset of OpenAPI:
+//! type, nullable, required, format, description, properties, items, enum,
+//! anyOf, refs and defs. This adapter uses anyOf for unions, converts
+//! free-form objects to JSON strings (then restores them before dispatch),
+//! and refuses schema intersections it cannot merge without changing meaning.
+
+use serde_json::{json, Map, Value};
+
+const NO_ARGS: &str = "__mobile_studio_no_args";
+const FREEFORM_MARKER: &str = "[MOBILE_STUDIO_FREEFORM_JSON_OBJECT]";
+
+pub fn sanitize_schema(schema: &Value) -> Result<Value, String> {
+    sanitize(schema)
+}
+
+fn sanitize(schema: &Value) -> Result<Value, String> {
+    let Some(input) = schema.as_object() else {
+        return Ok(schema.clone());
+    };
+
+    let mut base = input.clone();
+    if let Some(all_of) = base.remove("allOf") {
+        let branches = all_of.as_array().ok_or("allOf must be an array")?;
+        let merged = merge_all_of(branches)?;
+        base = merge_schema_objects(base, merged)?;
+    }
+
+    if let Some(one_of) = base.remove("oneOf") {
+        if !base.contains_key("anyOf") {
+            base.insert("anyOf".into(), one_of);
+        }
+    }
+
+    if let Some(types) = base.get("type").and_then(Value::as_array).cloned() {
+        let mut branches = Vec::new();
+        let mut nullable = base.get("nullable").and_then(Value::as_bool).unwrap_or(false);
+        for kind in types {
+            let Some(kind) = kind.as_str() else { continue };
+            if kind == "null" {
+                nullable = true;
+                continue;
+            }
+            let mut branch = base.clone();
+            branch.insert("type".into(), json!(kind));
+            branch.remove("anyOf");
+            branches.push(sanitize(&Value::Object(branch))?);
+        }
+        if branches.is_empty() {
+            return Ok(json!({"type":"string","nullable":true}));
+        }
+        if branches.len() == 1 {
+            let mut only = branches.remove(0);
+            if nullable {
+                only["nullable"] = json!(true);
+            }
+            return Ok(only);
+        }
+        let mut out = Map::new();
+        out.insert("anyOf".into(), Value::Array(branches));
+        if nullable {
+            out.insert("nullable".into(), json!(true));
+        }
+        if let Some(description) = base.get("description") {
+            out.insert("description".into(), description.clone());
+        }
+        return Ok(Value::Object(out));
+    }
+
+    if let Some(any_of) = base.get("anyOf").and_then(Value::as_array).cloned() {
+        let mut out = Map::new();
+        for (key, value) in &base {
+            if key == "anyOf" { continue; }
+            if is_supported_key(key) {
+                out.insert(key.clone(), value.clone());
+            }
+        }
+        let mut branches = Vec::with_capacity(any_of.len());
+        for branch in &any_of {
+            branches.push(sanitize(branch)?);
+        }
+        out.insert("anyOf".into(), Value::Array(branches));
+        return Ok(Value::Object(out));
+    }
+
+    let kind = base.get("type").and_then(Value::as_str).unwrap_or("");
+    let has_properties = base.get("properties").and_then(Value::as_object).is_some();
+    if kind == "object" && !has_properties {
+        let mut out = Map::new();
+        out.insert("type".into(), json!("string"));
+        let mut description = base.get("description").and_then(Value::as_str).unwrap_or("").to_string();
+        if !description.is_empty() { description.push(' '); }
+        description.push_str("Pass this free-form object as a JSON-encoded string. ");
+        description.push_str(FREEFORM_MARKER);
+        if let Some(extra) = base.get("additionalProperties") {
+            description.push_str(&format!(" Additional property schema: {extra}."));
+        }
+        out.insert("description".into(), json!(description));
+        return Ok(Value::Object(out));
+    }
+
+    let mut out = Map::new();
+    let mut notes = Vec::new();
+    for (key, value) in &base {
+        match key.as_str() {
+            "type" | "nullable" | "required" | "format" | "description" | "enum" => {
+                out.insert(key.clone(), value.clone());
+            }
+            "properties" => {
+                let props = value.as_object().ok_or("properties must be an object")?;
+                let mut clean = Map::new();
+                for (name, property) in props {
+                    clean.insert(name.clone(), sanitize(property)?);
+                }
+                out.insert(key.clone(), Value::Object(clean));
+            }
+            "items" => {
+                out.insert(key.clone(), sanitize(value)?);
+            }
+            "anyOf" => unreachable!("handled above"),
+            "additionalProperties" => {
+                notes.push(format!("Additional properties constraint: {value}"));
+            }
+            "$schema" | "$id" | "title" => {
+                if key == "title" {
+                    notes.push(format!("Title: {value}"));
+                }
+            }
+            _ => notes.push(format!("{key}: {value}")),
+        }
+    }
+
+    // Gemini function declaration enums are string-valued. Preserve numeric
+    // enum meaning by stringifying values; restore_gemini_args maps them back.
+    if let Some(values) = out.get("enum").and_then(Value::as_array) {
+        if values.iter().any(|v| !v.is_string()) {
+            let converted: Vec<Value> = values.iter().map(|v| json!(enum_text(v))).collect();
+            out.insert("enum".into(), Value::Array(converted));
+        }
+    }
+
+    if !notes.is_empty() {
+        let old = out.get("description").and_then(Value::as_str).unwrap_or("");
+        let note = format!("Schema notes (preserve these constraints): {}", notes.join("; "));
+        let combined = if old.is_empty() { note } else { format!("{old} {note}") };
+        out.insert("description".into(), json!(combined));
+    }
+    Ok(Value::Object(out))
+}
+
+fn is_supported_key(key: &str) -> bool {
+    matches!(key, "type" | "nullable" | "required" | "format" | "description" | "properties" | "items" | "enum" | "anyOf")
+}
+
+fn enum_text(value: &Value) -> String {
+    value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string())
+}
+
+fn merge_all_of(branches: &[Value]) -> Result<Map<String, Value>, String> {
+    if branches.is_empty() {
+        return Err("allOf has no branches".into());
+    }
+    let mut merged = Map::new();
+    for branch in branches {
+        let object = branch.as_object().ok_or("allOf contains a non-object schema; refusing lossy conversion")?;
+        merged = merge_schema_objects(merged, object.clone())?;
+    }
+    Ok(merged)
+}
+
+fn merge_schema_objects(mut left: Map<String, Value>, right: Map<String, Value>) -> Result<Map<String, Value>, String> {
+    for (key, value) in right {
+        match (key.as_str(), left.get_mut(&key)) {
+            ("required", Some(existing)) => {
+                let a = existing.as_array_mut().ok_or("allOf required must be an array")?;
+                let b = value.as_array().ok_or("allOf required must be an array")?;
+                for item in b {
+                    if !a.contains(item) { a.push(item.clone()); }
+                }
+            }
+            ("properties", Some(existing)) => {
+                let a = existing.as_object_mut().ok_or("allOf properties must be an object")?;
+                let b = value.as_object().ok_or("allOf properties must be an object")?;
+                for (name, property) in b {
+                    if let Some(previous) = a.get(name) {
+                        if previous != property {
+                            return Err(format!("allOf defines conflicting schemas for property '{name}'; refusing lossy conversion"));
+                        }
+                    } else {
+                        a.insert(name.clone(), property.clone());
+                    }
+                }
+            }
+            (_, Some(existing)) if *existing == value => {}
+            (_, Some(_)) => return Err(format!("allOf has conflicting '{key}' constraints; refusing lossy conversion")),
+            (_, None) => { left.insert(key, value); }
+        }
+    }
+    Ok(left)
+}
+
+/// Restores Gemini arguments to the original MCP JSON value shape.
+/// Stringified free-form objects are parsed strictly; malformed JSON is an error.
+pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, String> {
+    let Some(schema) = original_schema.as_object() else { return Ok(value.clone()) };
+
+    if schema.get("type").and_then(Value::as_str) == Some("object")
+        && !schema.get("properties").and_then(Value::as_object).is_some()
+    {
+        return match value {
+            Value::String(encoded) => serde_json::from_str(encoded)
+                .map_err(|e| format!("free-form object argument is not valid JSON: {e}")),
+            Value::Object(_) => Ok(value.clone()),
+            _ => Err("free-form object argument must be a JSON object or JSON-encoded string".into()),
+        };
+    }
+
+    if let Some(items) = schema.get("items") {
+        if let Value::Array(values) = value {
+            let mut restored = Vec::with_capacity(values.len());
+            for item in values { restored.push(restore_value(item, items)?); }
+            return Ok(Value::Array(restored));
+        }
+    }
+
+    if let Some(properties) = schema.get("properties").and_then(Value::as_object) {
+        if let Value::Object(values) = value {
+            let mut restored = values.clone();
+            for (name, property_schema) in properties {
+                if let Some(item) = values.get(name) {
+                    restored.insert(name.clone(), restore_value(item, property_schema)?);
+                }
+            }
+            return Ok(Value::Object(restored));
+        }
+    }
+
+    if let Some(branches) = schema.get("anyOf").or_else(|| schema.get("oneOf")).and_then(Value::as_array) {
+        let matching: Vec<&Value> = branches.iter().filter(|branch| matches_type(value, branch)).collect();
+        if matching.len() == 1 {
+            return restore_value(value, matching[0]);
+        }
+        if matching.len() > 1 {
+            let mut outcomes = Vec::new();
+            for branch in matching {
+                if let Ok(candidate) = restore_value(value, branch) {
+                    if !outcomes.contains(&candidate) { outcomes.push(candidate); }
+                }
+            }
+            if outcomes.len() == 1 { return Ok(outcomes.remove(0)); }
+            if outcomes.len() > 1 { return Err("union argument matches multiple branches; refusing to guess its original type".into()); }
+        }
+    }
+
+    if let (Some(enum_values), Value::String(text)) = (schema.get("enum").and_then(Value::as_array), value) {
+        let matches: Vec<&Value> = enum_values.iter().filter(|candidate| enum_text(candidate) == *text).collect();
+        if matches.len() == 1 && !matches[0].is_string() {
+            return Ok(matches[0].clone());
+        }
+        if matches.len() > 1 {
+            return Err("enum string maps to multiple original values; refusing ambiguous restoration".into());
+        }
+    }
+    Ok(value.clone())
+}
+
+fn matches_type(value: &Value, schema: &Value) -> bool {
+    match schema.get("type").and_then(Value::as_str) {
+        Some("object") => value.is_object(),
+        Some("array") => value.is_array(),
+        Some("string") => value.is_string(),
+        Some("integer") => value.as_i64().is_some() || value.as_u64().is_some(),
+        Some("number") => value.is_number(),
+        Some("boolean") => value.is_boolean(),
+        Some("null") => value.is_null(),
+        _ => true,
+    }
+}
+
+pub fn strip_no_args_placeholder(args: &mut Value) {
+    if let Value::Object(map) = args {
+        map.remove(NO_ARGS);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn unions_are_preserved_with_any_of_and_nullable() {
+        let clean = sanitize_schema(&json!({"type":["string","integer","null"]})).unwrap();
+        assert_eq!(clean["nullable"], true);
+        assert_eq!(clean["anyOf"][0]["type"], "string");
+        assert_eq!(clean["anyOf"][1]["type"], "integer");
+    }
+
+    #[test]
+    fn freeform_objects_round_trip_at_nested_and_array_paths() {
+        let schema = json!({"type":"object","properties":{
+            "metadata":{"type":"object","additionalProperties":true},
+            "items":{"type":"array","items":{"type":"object"}}
+        }});
+        let clean = sanitize_schema(&schema).unwrap();
+        assert_eq!(clean["properties"]["metadata"]["type"], "string");
+        let args = json!({"metadata":"{\"hello\":1}","items":["{\"x\":true}"]});
+        assert_eq!(restore_value(&args, &schema).unwrap(), json!({"metadata":{"hello":1},"items":[{"x":true}]}));
+    }
+
+    #[test]
+    fn no_ambiguous_union_coercion_is_performed() {
+        let schema = json!({"anyOf":[{"type":"string"},{"type":"integer"}]});
+        let value = json!("42");
+        assert_eq!(restore_value(&value, &schema).unwrap(), json!("42"));
+    }
+
+    #[test]
+    fn all_of_merges_disjoint_properties_and_rejects_conflicts() {
+        let clean = sanitize_schema(&json!({"allOf":[
+            {"type":"object","properties":{"a":{"type":"string"}},"required":["a"]},
+            {"type":"object","properties":{"b":{"type":"integer"}},"required":["b"]}
+        ]})).unwrap();
+        assert_eq!(clean["properties"]["a"]["type"], "string");
+        assert_eq!(clean["properties"]["b"]["type"], "integer");
+        assert!(sanitize_schema(&json!({"allOf":[{"type":"string"},{"type":"integer"}]})).is_err());
+    }
+
+    #[test]
+    fn numeric_enum_values_restore_to_original_json_types() {
+        let schema = json!({"type":"integer","enum":[1,2]});
+        let value = json!("2");
+        assert_eq!(restore_value(&value, &schema).unwrap(), json!(2));
+    }
+}
