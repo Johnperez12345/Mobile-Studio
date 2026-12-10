@@ -410,4 +410,5 @@ A major Android stability, UI/UX, scripting, and Roblox Studio parity release, p
 
 ## Unreleased
 
-- Android phone editor: portrait mode now opens with the floating viewport tool palette by default when entering portrait, giving the 3D workspace more vertical room. The existing expand control still restores the full ribbon, and landscape behavior is unchanged.
+- Android phone editor: portrait mode now uses a compact project app bar with a vertical overflow menu, replacing the desktop menu row while keeping all existing menu actions available. The floating viewport tool palette opens automatically on entering portrait and can still be expanded; landscape behavior is unchanged.
+- Legacy MCP cleanup: saved relay settings pointing to `nova-online-panel.vercel.app` are migrated to the current Mobile Studio relay on load.
