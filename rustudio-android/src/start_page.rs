@@ -746,7 +746,13 @@ impl Editor {
             });
         }
 
-        let compact = ctx.content_rect().width() < 860.0;
+        let screen = ctx.content_rect();
+        let compact = screen.width() < 860.0;
+        // Phones in portrait use a bottom navigation dock instead of the
+        // desktop sidebar, preserving the workspace width for project cards.
+        let mobile_portrait = cfg!(target_os = "android")
+            && screen.width() < 700.0
+            && screen.height() > screen.width();
         let nav_width = if compact { 196.0 } else { 224.0 };
         egui::Panel::top("start_top")
             .exact_size(52.0)
@@ -760,22 +766,24 @@ impl Editor {
                     Stroke::new(1.0, theme::current().border),
                 );
             });
-        egui::Panel::left("start_nav")
-            .exact_size(nav_width)
-            .resizable(false)
-            .show_separator_line(false)
-            .frame(egui::Frame::new().fill(theme::current().start_sidebar).inner_margin(egui::Margin { left: 12, right: 12, top: 14, bottom: 12 }))
-            .show(ui, |ui| {
-                self.start_nav(ui, &mut todo);
-                let r = ui.max_rect();
-                ui.painter().line_segment(
-                    [Pos2::new(r.max.x + 12.0, r.min.y - 14.0), Pos2::new(r.max.x + 12.0, r.max.y + 12.0)],
-                    Stroke::new(1.0, theme::current().border),
-                );
-            });
+        if !mobile_portrait {
+            egui::Panel::left("start_nav")
+                .exact_size(nav_width)
+                .resizable(false)
+                .show_separator_line(false)
+                .frame(egui::Frame::new().fill(theme::current().start_sidebar).inner_margin(egui::Margin { left: 12, right: 12, top: 14, bottom: 12 }))
+                .show(ui, |ui| {
+                    self.start_nav(ui, &mut todo);
+                    let r = ui.max_rect();
+                    ui.painter().line_segment(
+                        [Pos2::new(r.max.x + 12.0, r.min.y - 14.0), Pos2::new(r.max.x + 12.0, r.max.y + 12.0)],
+                        Stroke::new(1.0, theme::current().border),
+                    );
+                });
+        }
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(theme::current().start_canvas).inner_margin(egui::Margin::same(0)))
-            .show(ui, |ui| self.start_body(ui, compact, &mut todo));
+            .show(ui, |ui| self.start_body(ui, compact, mobile_portrait, &mut todo));
 
         for d in todo {
             match d {
@@ -1055,8 +1063,9 @@ impl Editor {
         });
     }
 
-    fn start_body(&mut self, ui: &mut egui::Ui, compact: bool, todo: &mut Vec<Do>) {
-        // Sticky bottom bar: Open by place ID or URL.
+    fn start_body(&mut self, ui: &mut egui::Ui, compact: bool, mobile_portrait: bool, todo: &mut Vec<Do>) {
+        // Sticky bottom bar: Open by place ID or URL. On phones, add the
+        // thumb-reachable workspace navigation and primary actions below it.
         egui::Panel::bottom("start_url")
             .show_separator_line(false)
             .frame(
@@ -1071,7 +1080,48 @@ impl Editor {
                     [Pos2::new(r.min.x - pad_x, r.min.y - 10.0), Pos2::new(r.max.x + pad_x, r.min.y - 10.0)],
                     Stroke::new(1.0, theme::current().border),
                 );
-                self.start_url_row(ui, compact, todo);
+                ui.vertical(|ui| {
+                    self.start_url_row(ui, compact, todo);
+                    if mobile_portrait {
+                        ui.add_space(8.0);
+                        ui.separator();
+                        egui::ScrollArea::horizontal()
+                            .id_salt("mobile_start_bottom_nav")
+                            .auto_shrink([false, true])
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    let actions = [
+                                        ("New", "new"),
+                                        ("Open", "open"),
+                                        ("Home", "home"),
+                                        ("Recent", "recent"),
+                                        ("Files", "files"),
+                                        ("Mine", "mine"),
+                                        ("Shared", "shared"),
+                                    ];
+                                    for (label, key) in actions {
+                                        let selected = self.start.active_nav == key;
+                                        let fill = if selected { theme::current().accent } else { theme::current().pill_bg };
+                                        let text_color = if selected { theme::current().text_on_accent } else { theme::current().text };
+                                        let response = ui.add(
+                                            egui::Button::new(RichText::new(label).size(12.5).strong().color(text_color))
+                                                .fill(fill)
+                                                .stroke(Stroke::new(1.0, if selected { theme::current().accent } else { theme::current().border }))
+                                                .corner_radius(CornerRadius::same(9))
+                                                .min_size(Vec2::new(58.0, 40.0)),
+                                        );
+                                        if response.clicked() {
+                                            match key {
+                                                "new" => todo.push(Do::Template(self.start.default_template())),
+                                                "open" => todo.push(Do::OpenFile(None)),
+                                                _ => todo.push(Do::Jump(key.to_string())),
+                                            }
+                                        }
+                                    }
+                                });
+                            });
+                    }
+                });
             });
 
         let pad_x = if compact { 16 } else { 24 };
