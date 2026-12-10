@@ -14,46 +14,46 @@ use egui::{Color32, CornerRadius, Stroke};
 
 // ------------------------------------------------------------------ Backwards-compatible dark constants
 
-/// Deep canvas / dock backdrop (#0F1117).
+/// Neutral black canvas / dock backdrop (#191919).
 pub const BG: Color32 = Color32::from_rgb(25, 25, 25);
-/// Panel body surface (#181C26).
+/// Charcoal panel body surface (#252525).
 pub const PANEL: Color32 = Color32::from_rgb(37, 37, 37);
-/// Elevated inputs, dropdowns, and pills (#1F2432).
+/// Elevated inputs, dropdowns, and pills (#303030).
 pub const PANEL_ALT: Color32 = Color32::from_rgb(48, 48, 48);
-/// Chrome, ribbon, and panel header surface (#161A23).
+/// Chrome, ribbon, and panel header surface (#202020).
 pub const PANEL_DARK: Color32 = Color32::from_rgb(32, 32, 32);
-/// Top menu bar and status bar surface (#12151E).
+/// Top menu bar and status bar surface (#202020).
 pub const MENU_BAR: Color32 = Color32::from_rgb(32, 32, 32);
-/// Selected ribbon tab / toggled tool pill (#2C3345).
+/// Selected ribbon tab / toggled tool pill (#3A3A3A).
 pub const ACTIVE_TAB: Color32 = Color32::from_rgb(58, 58, 58);
-/// Crisp subtle 1px borders and dividers (#2A303E).
+/// Crisp subtle 1px borders and dividers (#3D3D3D).
 pub const DIVIDER: Color32 = Color32::from_rgb(61, 61, 61);
 /// Primary readable text (#E9ECF5).
 pub const TEXT: Color32 = Color32::from_rgb(233, 236, 245);
 /// Muted secondary text (#8E96A8).
 pub const TEXT_DIM: Color32 = Color32::from_rgb(142, 150, 168);
-/// Vibrant Studio accent blue (#1D63FF).
+/// Roblox Studio-inspired selection blue (#0078D4).
 pub const ACCENT: Color32 = Color32::from_rgb(0, 120, 212);
-/// Accent hover blue (#2563EB).
+/// Accent hover blue (#168BE8).
 pub const ACCENT_HOVER: Color32 = Color32::from_rgb(22, 139, 232);
-/// Selection highlight blue (#2563EB).
+/// Selection highlight blue (#0078D4).
 pub const SELECT: Color32 = Color32::from_rgb(0, 120, 212);
-/// Selection background fill (#1D3566).
+/// Selection background fill (#164B78).
 pub const SELECT_BG: Color32 = Color32::from_rgb(22, 75, 120);
-/// Clean slate hover fill (#272E3E).
+/// Neutral charcoal hover fill (#444444).
 pub const HOVER_BG: Color32 = Color32::from_rgb(68, 68, 68);
 /// 3D hover outline (Studio's "Hover Over Color").
 pub const HOVER_3D: Color32 = Color32::from_rgb(179, 230, 255);
 pub const WARN: Color32 = Color32::from_rgb(245, 194, 84);
 pub const ERROR: Color32 = Color32::from_rgb(239, 83, 80);
 
-/// Hero card background for update / modal cards (#191C24).
+/// Hero card background for update / modal cards (#292929).
 pub const CARD_BG: Color32 = Color32::from_rgb(41, 41, 41);
-/// Hero card subtle 1px border (#2A2F3D).
+/// Hero card subtle 1px border (#3D3D3D).
 pub const CARD_BORDER: Color32 = Color32::from_rgb(61, 61, 61);
-/// Dark pill button background (#1A1F2B).
+/// Dark pill button background (#303030).
 pub const PILL_BG: Color32 = Color32::from_rgb(48, 48, 48);
-/// Dark pill button hover background (#252C3C).
+/// Dark pill button hover background (#3A3A3A).
 pub const PILL_HOVER: Color32 = Color32::from_rgb(58, 58, 58);
 
 // ------------------------------------------------------------------ ThemePalette
@@ -161,7 +161,7 @@ fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
-/// Built-in refined deep navy-slate Dark theme (`dark`).
+/// Built-in neutral black / charcoal Dark theme (`dark`).
 pub fn dark_palette() -> ThemePalette {
     ThemePalette {
         is_light: false,
