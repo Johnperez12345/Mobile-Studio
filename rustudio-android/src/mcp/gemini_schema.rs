@@ -304,6 +304,9 @@ pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, St
         if outcomes.len() > 1 {
             return Err("type-union argument matches multiple original branches; refusing to guess".into());
         }
+        if outcomes.is_empty() {
+            return Err("argument does not match any original type-union branch".into());
+        }
     }
 
     if schema.get("type").and_then(Value::as_str) == Some("object")
