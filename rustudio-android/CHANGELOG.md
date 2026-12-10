@@ -410,6 +410,8 @@ A major Android stability, UI/UX, scripting, and Roblox Studio parity release, p
 
 ## Unreleased
 
+- **Gemini tool-schema compatibility foundation:** Added a recursive JSON Schema normalizer with unit coverage for unsupported `oneOf`/`anyOf`, nullable type arrays, nested properties/items, and enum-only schemas. This is provider groundwork; the Gemini chat UI and tool execution integration are still pending.
+
 - **Roblox large asset publishing:** Connected the existing 7 MiB chunked-upload implementation to the Roblox Assets API for large Model, Animation, and other asset uploads. Smaller uploads keep the existing multipart path, and the existing Animation fallback is preserved for single-part failures.
 
 - Android phone editor: portrait mode now uses a compact project app bar with a vertical overflow menu, replacing the desktop menu row while keeping all existing menu actions available. The floating viewport tool palette opens automatically on entering portrait and can still be expanded; landscape behavior is unchanged.
