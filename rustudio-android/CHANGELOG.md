@@ -410,4 +410,4 @@ A major Android stability, UI/UX, scripting, and Roblox Studio parity release, p
 
 ## Unreleased
 
-- Android phone editor: the full Studio ribbon now scrolls horizontally in portrait mode, keeping its existing tools reachable without shrinking the whole editor.
+- Android phone editor: portrait mode now opens with the floating viewport tool palette by default when entering portrait, giving the 3D workspace more vertical room. The existing expand control still restores the full ribbon, and landscape behavior is unchanged.
