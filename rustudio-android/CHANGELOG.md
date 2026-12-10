@@ -410,6 +410,8 @@ A major Android stability, UI/UX, scripting, and Roblox Studio parity release, p
 
 ## Unreleased
 
+- **Roblox large asset publishing:** Connected the existing 7 MiB chunked-upload implementation to the Roblox Assets API for large Model, Animation, and other asset uploads. Smaller uploads keep the existing multipart path, and the existing Animation fallback is preserved for single-part failures.
+
 - Android phone editor: portrait mode now uses a compact project app bar with a vertical overflow menu, replacing the desktop menu row while keeping all existing menu actions available. The floating viewport tool palette opens automatically on entering portrait and can still be expanded; landscape behavior is unchanged.
 - Legacy MCP cleanup: saved relay settings pointing to `nova-online-panel.vercel.app` are migrated to the current Mobile Studio relay on load.
 - Visual refresh: the Android default theme now uses a classic Studio-inspired light workspace — neutral gray toolbars, clean white panels, readable dark text, blue selection/focus states, and matching Explorer, Properties, Output, and Script Editor surfaces. The user's later theme choice is preserved.
