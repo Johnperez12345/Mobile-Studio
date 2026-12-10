@@ -359,7 +359,7 @@ mod tests {
             {"type":"object"},
             {"type":"string"}
         ]});
-        let value = json!("{\\"name\\":\\"x\\"}");
+        let value = json!("{\"name\":\"x\"}");
         assert!(restore_value(&value, &schema).is_err());
     }
 
