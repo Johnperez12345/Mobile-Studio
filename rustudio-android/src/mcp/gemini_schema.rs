@@ -104,6 +104,7 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
         }
         out.insert("anyOf".into(), Value::Array(branches));
         ensure_enum_type(&mut out);
+        normalize_enum_values(&mut out);
         if !notes.is_empty() {
             let old = out.get("description").and_then(Value::as_str).unwrap_or("");
             let note = format!("Schema notes (preserve these constraints): {}", notes.join("; "));
@@ -167,14 +168,9 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
 
     ensure_enum_type(&mut out);
 
-    // Gemini function declaration enums are string-valued. Preserve numeric
-    // enum meaning by stringifying values; restore_gemini_args maps them back.
-    if let Some(values) = out.get("enum").and_then(Value::as_array) {
-        if values.iter().any(|v| !v.is_string()) {
-            let converted: Vec<Value> = values.iter().map(|v| json!(enum_text(v))).collect();
-            out.insert("enum".into(), Value::Array(converted));
-        }
-    }
+    // Numeric and boolean enum values are stringified for Gemini, then
+    // restored using the original schema before tool dispatch.
+    normalize_enum_values(&mut out);
 
     if !notes.is_empty() {
         let old = out.get("description").and_then(Value::as_str).unwrap_or("");
@@ -191,6 +187,15 @@ fn ensure_enum_type(out: &mut Map<String, Value>) {
         // Values are normalized to strings below and restored from the
         // original schema before the tool handler is called.
         out.insert("type".into(), json!("string"));
+    }
+}
+
+fn normalize_enum_values(out: &mut Map<String, Value>) {
+    if let Some(values) = out.get("enum").and_then(Value::as_array) {
+        if values.iter().any(|value| !value.is_string()) {
+            let converted: Vec<Value> = values.iter().map(|value| json!(enum_text(value))).collect();
+            out.insert("enum".into(), Value::Array(converted));
+        }
     }
 }
 
