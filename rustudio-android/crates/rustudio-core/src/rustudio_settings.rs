@@ -1335,13 +1335,14 @@ fn choice_default(key: &str) -> Option<&'static str> {
     choice_default_for(key, weak_gpu(), cfg!(target_os = "android"))
 }
 
-/// `choice_default` by its inputs: full quality control stays in the user's
-/// hands on every platform (including Android and low-end GPUs) — Graphics
-/// quality defaults to `"custom"` and 3D resolution defaults to `"100"`
-/// (100% Native) unless the user explicitly selects another preset or scale.
-fn choice_default_for(key: &str, _weak: bool, android: bool) -> Option<&'static str> {
+/// `choice_default` by its inputs. Weak GPUs start with adaptive quality
+/// and a reduced 3D render target; UI and editor text remain at native
+/// resolution. Explicit saved settings and environment overrides still win.
+fn choice_default_for(key: &str, weak: bool, android: bool) -> Option<&'static str> {
     match key {
+        "quality" if weak => Some("automatic"),
         "quality" => Some("custom"),
+        "resolution" if weak => Some("75"),
         "present" => Some(if android { "novsync" } else { "mailbox" }),
         "virtual_mouse_sensitivity" => Some("1.0x"),
         "virtual_mouse_scroll_speed" => Some("1.0x"),
@@ -2079,21 +2080,25 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// Full quality control stays in the user's hands on all platforms:
-    /// neither Android nor weak-GPU forces "automatic" quality or "75%" resolution.
+    /// Weak GPUs get a safe adaptive preset and reduced 3D resolution on
+    /// both Android and desktop; normal devices retain the user's full-quality defaults.
     #[test]
-    fn performance_defaults_follow_the_platform() {
-        for (weak, android) in [(false, false), (true, false), (false, true), (true, true)] {
-            assert_eq!(choice_default_for("quality", weak, android), Some("custom"));
-            assert_eq!(choice_default_for("resolution", weak, android), None);
-            assert_eq!(choice_default_for("detail", weak, android), None);
-            assert_eq!(choice_default_for("view_distance", weak, android), None);
-            assert_eq!(choice_default_for("aa", weak, android), None);
-            assert_eq!(choice_default_for("texture_quality", weak, android), None);
-            assert_eq!(
-                choice_default_for("present", weak, android),
-                Some(if android { "novsync" } else { "mailbox" })
-            );
+    fn performance_defaults_follow_device_capability() {
+        for android in [false, true] {
+            assert_eq!(choice_default_for("quality", false, android), Some("custom"));
+            assert_eq!(choice_default_for("resolution", false, android), None);
+            assert_eq!(choice_default_for("quality", true, android), Some("automatic"));
+            assert_eq!(choice_default_for("resolution", true, android), Some("75"));
+            for weak in [false, true] {
+                assert_eq!(choice_default_for("detail", weak, android), None);
+                assert_eq!(choice_default_for("view_distance", weak, android), None);
+                assert_eq!(choice_default_for("aa", weak, android), None);
+                assert_eq!(choice_default_for("texture_quality", weak, android), None);
+                assert_eq!(
+                    choice_default_for("present", weak, android),
+                    Some(if android { "novsync" } else { "mailbox" })
+                );
+            }
         }
         // Every default is one of its row's choices.
         for key in ["quality", "resolution", "view_distance", "aa", "texture_quality", "present"] {
