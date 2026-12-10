@@ -20,7 +20,7 @@ RUSTUDIO_MCP_SCHEMA=gemini
 ## Argument handling
 
 - Nullable unions become a concrete schema plus `nullable: true`.
-- Other union types are represented with Gemini's `anyOf`.
+- Multi-branch unions are advertised as JSON-encoded string parameters when needed, avoiding Gemini function-declaration validators that reject `anyOf` mixed with sibling schema fields. The original union is used to parse and restore the returned JSON value before dispatch.
 - Free-form object values (objects without declared properties) are advertised as JSON strings and parsed back into JSON objects before the original MCP tool handler runs.
 - No-argument tools receive an internal optional placeholder for clients that reject empty parameter objects. The placeholder is removed before dispatch.
 - Numeric enum values are represented as strings in the Gemini declaration and restored to their original JSON number when the mapping is unambiguous.
@@ -28,4 +28,4 @@ RUSTUDIO_MCP_SCHEMA=gemini
 
 ## Verification status
 
-The adapter includes unit tests for union and nullable schemas, nested free-form objects, arrays, numeric enums, empty-argument tools, and the MCP list/call round trip. A successful Rust build and Android CI run are still required before declaring the Gemini integration production-ready. A live Gemini API tool-call test is also required.
+The adapter includes unit tests for union and nullable schemas, nested free-form objects, arrays, numeric enums, empty-argument tools, and the MCP list/call round trip. The Gemini Quick-Setup panel provides a dedicated Streamable HTTP URL with `?schema=gemini` and a Gemini CLI `settings.json` example. A successful Rust build and Android CI run are still required before declaring the integration production-ready. A live Gemini CLI discovery and tool-call test is also required.
