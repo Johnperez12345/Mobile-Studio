@@ -497,6 +497,47 @@ mod tests {
     }
 
     #[test]
+    fn gemini_list_and_call_use_the_same_original_schema() {
+        let list_msg = json!({"jsonrpc":"2.0","id":1,"method":"tools/list"});
+        let mut unused = |_name: &str, _args: J| ToolResult::text("unused");
+        let listed = handle_message(&list_msg, &json!({}), true, &mut unused).response.unwrap();
+        let set_properties = listed["result"]["tools"].as_array().unwrap().iter()
+            .find(|tool| tool["name"] == "set_properties").unwrap();
+        assert_eq!(set_properties["inputSchema"]["properties"]["properties"]["type"], "string");
+
+        let call_msg = json!({
+            "jsonrpc":"2.0","id":2,"method":"tools/call",
+            "params":{"name":"set_properties","arguments":{
+                "path":"Workspace.Part",
+                "properties":"{\"Transparency\":0.5}"
+            }}
+        });
+        let mut received: Option<J> = None;
+        let mut call = |_name: &str, args: J| {
+            received = Some(args);
+            ToolResult::text("ok")
+        };
+        let reply = handle_message(&call_msg, &json!({}), true, &mut call).response.unwrap();
+        assert_eq!(reply["result"]["isError"], false);
+        assert_eq!(received.unwrap()["properties"]["Transparency"], json!(0.5));
+    }
+
+    #[test]
+    fn gemini_no_argument_placeholder_is_removed_before_call() {
+        let msg = json!({
+            "jsonrpc":"2.0","id":3,"method":"tools/call",
+            "params":{"name":"session_info","arguments":{"__mobile_studio_no_args":"ignored"}}
+        });
+        let mut received: Option<J> = None;
+        let mut call = |_name: &str, args: J| {
+            received = Some(args);
+            ToolResult::text("ok")
+        };
+        let _ = handle_message(&msg, &json!({}), true, &mut call);
+        assert_eq!(received.unwrap(), json!({}));
+    }
+
+    #[test]
     fn origins_and_tokens() {
         assert!(origin_allowed(None));
         assert!(origin_allowed(Some("http://localhost:3000")));
