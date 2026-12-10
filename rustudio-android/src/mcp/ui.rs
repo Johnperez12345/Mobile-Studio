@@ -868,7 +868,7 @@ impl Editor {
                     ui.add(
                         egui::Label::new(
                             RichText::new(format!(
-                                "{{\\n  \\"mcpServers\\": {{\\n    \\"mobile-studio\\": {{\\n      \\"httpUrl\\": \\"{gemini_url}\\",\\n      \\"timeout\\": 1200000\\n    }}\\n  }}\\n}}"
+                                "{{\n  \"mcpServers\": {{\n    \"mobile-studio\": {{\n      \"httpUrl\": \"{gemini_url}\",\n      \"timeout\": 1200000\n    }}\n  }}\n}}"
                             ))
                             .monospace()
                             .size(10.5)
