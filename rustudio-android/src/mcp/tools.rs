@@ -245,6 +245,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn all_tool_schemas_are_gemini_compatible() {
+        let normal = list();
+        let gemini = list_gemini().expect("all MCP tool schemas must convert without lossy intersections");
+        assert_eq!(gemini.len(), normal.len());
+        for tool in &gemini {
+            assert_eq!(tool["inputSchema"]["type"], "object");
+            assert!(tool["inputSchema"]["properties"].is_object(), "{}", tool["name"]);
+        }
+    }
+
+    #[test]
+    fn no_argument_placeholder_is_removed_before_dispatch() {
+        let args = restore_gemini_args("session_info", json!({
+            "__mobile_studio_no_args": "ignored"
+        })).unwrap();
+        assert_eq!(args, json!({}));
+    }
+
+    #[test]
+    fn freeform_tool_arguments_are_restored_as_objects() {
+        let args = restore_gemini_args("set_properties", json!({
+            "path": "Workspace.Part",
+            "properties": "{\"Transparency\":0.5}"
+        })).unwrap();
+        assert_eq!(args["properties"]["Transparency"], json!(0.5));
+    }
+
+    #[test]
     fn every_schema_parses_and_names_are_unique() {
         let list = list();
         let total = all_tools().count();
