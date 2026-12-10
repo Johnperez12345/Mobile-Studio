@@ -17,7 +17,12 @@ pub const DEFAULT_PORT: u16 = 44755;
 pub const PORT_TRIES: u16 = 20;
 /// Default public relay base URL used for permanent MCP links and ChatGPT Connect Codes.
 pub const DEFAULT_RELAY_URL: &str = "https://mobile-studio-mcp.vercel.app";
-const LEGACY_RELAY_URLS: &[&str] = &["https://rustudio-mcp.vercel.app", "https://rustudio-mcp-relay.vercel.app"];
+const LEGACY_RELAY_URLS: &[&str] = &[
+    "https://rustudio-mcp.vercel.app",
+    "https://rustudio-mcp-relay.vercel.app",
+    "https://nova-online-panel.vercel.app",
+    "http://nova-online-panel.vercel.app",
+];
 /// Exact character length of a generated permanent connect code (`rs_` + 97 alphanumeric chars).
 pub const CONNECT_CODE_LEN: usize = 100;
 /// Prefix for generated permanent connect codes.
@@ -335,6 +340,19 @@ mod tests {
         assert_eq!(s.connect_code.len(), CONNECT_CODE_LEN);
         assert!(s.connect_code.starts_with(CONNECT_CODE_PREFIX));
         assert_eq!(s.relay_url, DEFAULT_RELAY_URL);
+    }
+
+    #[test]
+    fn old_nova_relay_setting_migrates_to_mobile_studio_relay() {
+        let dir = std::env::temp_dir().join(format!("mobile-studio-legacy-relay-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("mcp.json");
+        std::fs::write(&file, r#"{"relay_url":"https://nova-online-panel.vercel.app"}"#).unwrap();
+
+        let settings = McpSettings::load(Some(&file));
+        assert_eq!(settings.relay_url, DEFAULT_RELAY_URL);
+
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
