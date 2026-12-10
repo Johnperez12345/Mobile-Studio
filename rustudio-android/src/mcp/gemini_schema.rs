@@ -424,7 +424,7 @@ mod tests {
         assert!(clean["description"].as_str().unwrap().contains(UNION_MARKER));
         let value = json!("42");
         assert_eq!(restore_value(&value, &schema).unwrap(), json!(42));
-        let string_value = json!("\\"hello\\"");
+        let string_value = json!("\"hello\"");
         assert_eq!(restore_value(&string_value, &schema).unwrap(), json!("hello"));
         assert!(clean.get("anyOf").is_none());
     }
@@ -438,7 +438,7 @@ mod tests {
         let clean = sanitize_schema(&schema).unwrap();
         assert_eq!(clean["type"], "string");
         assert_eq!(clean.as_object().unwrap().len(), 2);
-        let value = json!("{\\"x\\":7}");
+        let value = json!("{\"x\":7}");
         assert_eq!(restore_value(&value, &schema).unwrap(), json!({"x":7}));
     }
 
