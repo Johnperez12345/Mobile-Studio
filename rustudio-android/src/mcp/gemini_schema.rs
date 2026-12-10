@@ -103,6 +103,7 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
             branches.push(sanitize(branch)?);
         }
         out.insert("anyOf".into(), Value::Array(branches));
+        ensure_enum_type(&mut out);
         if !notes.is_empty() {
             let old = out.get("description").and_then(Value::as_str).unwrap_or("");
             let note = format!("Schema notes (preserve these constraints): {}", notes.join("; "));
@@ -164,6 +165,8 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
         }
     }
 
+    ensure_enum_type(&mut out);
+
     // Gemini function declaration enums are string-valued. Preserve numeric
     // enum meaning by stringifying values; restore_gemini_args maps them back.
     if let Some(values) = out.get("enum").and_then(Value::as_array) {
@@ -180,6 +183,15 @@ fn sanitize(schema: &Value) -> Result<Value, String> {
         out.insert("description".into(), json!(combined));
     }
     Ok(Value::Object(out))
+}
+
+fn ensure_enum_type(out: &mut Map<String, Value>) {
+    if !out.contains_key("type") && out.contains_key("enum") {
+        // Gemini requires a concrete type for enum-only parameter schemas.
+        // Values are normalized to strings below and restored from the
+        // original schema before the tool handler is called.
+        out.insert("type".into(), json!("string"));
+    }
 }
 
 fn enum_text(value: &Value) -> String {
@@ -347,6 +359,15 @@ pub fn strip_no_args_placeholder(args: &mut Value) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn enum_only_numeric_schema_gets_a_gemini_type_and_restores_numbers() {
+        let original = json!({"enum":[1,2]});
+        let clean = sanitize_schema(&original).unwrap();
+        assert_eq!(clean["type"], "string");
+        assert_eq!(clean["enum"], json!(["1","2"]));
+        assert_eq!(restore_value(&json!("2"), &original).unwrap(), json!(2));
+    }
 
     #[test]
     fn unions_are_preserved_with_any_of_and_nullable() {
