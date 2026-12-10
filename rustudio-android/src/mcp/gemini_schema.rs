@@ -1,10 +1,10 @@
 //! Loss-aware adapter from the MCP tool schemas to Gemini function declarations.
 //!
-//! Gemini's GenerateContent function schema supports a subset of OpenAPI:
-//! type, nullable, required, format, description, properties, items, enum,
-//! anyOf, refs and defs. This adapter uses anyOf for unions, converts
-//! free-form objects to JSON strings (then restores them before dispatch),
-//! and refuses schema intersections it cannot merge without changing meaning.
+//! Gemini's function declaration schema supports only a subset of JSON Schema.
+//! This adapter recursively sanitizes tool parameters, converts free-form
+//! objects and multi-branch unions to JSON strings when needed, and restores
+//! their original JSON values before dispatch. It refuses schema intersections
+//! it cannot preserve without changing meaning.
 
 use serde_json::{json, Map, Value};
 
