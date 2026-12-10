@@ -1343,7 +1343,7 @@ fn choice_default_for(key: &str, weak: bool, android: bool) -> Option<&'static s
         "quality" if weak => Some("automatic"),
         "quality" => Some("custom"),
         "resolution" if weak => Some("75"),
-        "present" => Some(if android { "novsync" } else { "mailbox" }),
+        "present" => Some(if weak && android { "mailbox" } else if android { "novsync" } else { "mailbox" }),
         "virtual_mouse_sensitivity" => Some("1.0x"),
         "virtual_mouse_scroll_speed" => Some("1.0x"),
         "display_cutout_mode" => Some("safe_pad"),
@@ -2096,7 +2096,7 @@ mod tests {
                 assert_eq!(choice_default_for("texture_quality", weak, android), None);
                 assert_eq!(
                     choice_default_for("present", weak, android),
-                    Some(if android { "novsync" } else { "mailbox" })
+                    Some(if weak && android { "mailbox" } else if android { "novsync" } else { "mailbox" })
                 );
             }
         }
