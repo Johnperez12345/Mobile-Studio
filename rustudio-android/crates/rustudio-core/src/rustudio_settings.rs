@@ -2037,6 +2037,16 @@ pub fn active_theme() -> String {
 }
 
 /// Persists the active UI theme ID (default `"dark"` removes the key from JSON).
+/// Whether the one-time Android neutral-black theme migration has run.
+pub fn android_black_theme_migration_done() -> bool {
+    saved("android_black_theme_migrated").and_then(|v| v.as_bool()).unwrap_or(false)
+}
+
+/// Marks the one-time Android neutral-black theme migration complete.
+pub fn mark_android_black_theme_migration_done() {
+    set("android_black_theme_migrated", Some(Value::Bool(true)));
+}
+
 pub fn set_active_theme(id: &str) {
     let t = id.trim();
     if t.is_empty() || t.eq_ignore_ascii_case("dark") {

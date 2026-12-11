@@ -21,6 +21,7 @@ use super::{sessions, settings};
 struct Bridge {
     pid: Option<u64>,
     token: String,
+    gemini: bool,
 }
 
 fn result(id: &J, r: J) -> J {
@@ -117,6 +118,8 @@ impl Bridge {
         let params = msg.get("params").cloned().unwrap_or(J::Null);
         Some(match method {
             "initialize" => {
+                self.gemini = std::env::var("RUSTUDIO_MCP_SCHEMA").map(|v| v.eq_ignore_ascii_case("gemini")).unwrap_or(false)
+                    || params.pointer("/clientInfo/name").and_then(J::as_str).is_some_and(|name| name.to_ascii_lowercase().contains("gemini"));
                 let asked = params.get("protocolVersion").and_then(|v| v.as_str()).unwrap_or(PROTOCOL_VERSIONS[0]);
                 let version = PROTOCOL_VERSIONS.iter().find(|v| **v == asked).copied().unwrap_or(PROTOCOL_VERSIONS[0]);
                 result(&id, json!({
@@ -128,14 +131,38 @@ impl Bridge {
             }
             "ping" => result(&id, json!({})),
             "tools/list" => {
-                let mut tools = super::tools::list();
-                tools.push(json!({ "name": "rustudio_windows", "description": "Lists the open rustudio windows with MCP on (pid, title, place, mode, url) and which one calls go to.", "inputSchema": { "type": "object", "properties": {} }, "annotations": { "readOnlyHint": true } }));
+                let mut tools = if self.gemini {
+                    match super::tools::list_gemini() {
+                        Ok(tools) => tools,
+                        Err(e) => return Some(json!({ "jsonrpc":"2.0", "id":id, "error":{"code":-32603,"message":format!("Gemini schema conversion failed safely: {e}")} })),
+                    }
+                } else {
+                    super::tools::list()
+                };
+                let windows_schema = if self.gemini {
+                    json!({ "type":"object", "properties": {
+                        "__mobile_studio_no_args": { "type":"string", "description":"Internal compatibility placeholder. Do not provide a value." }
+                    } })
+                } else {
+                    json!({ "type":"object", "properties":{} })
+                };
+                tools.push(json!({ "name": "rustudio_windows", "description": "Lists the open rustudio windows with MCP on (pid, title, place, mode, url) and which one calls go to.", "inputSchema": windows_schema, "annotations": { "readOnlyHint": true } }));
                 tools.push(json!({ "name": "rustudio_use_window", "description": "Sends the following calls to the rustudio window with this pid (omit pid for the most recently updated one).", "inputSchema": { "type": "object", "properties": { "pid": { "type": "integer" } } }, "annotations": { "readOnlyHint": true } }));
                 result(&id, json!({ "tools": tools }))
             }
             "tools/call" => {
                 let name = params.get("name").and_then(|n| n.as_str()).unwrap_or("");
-                let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+                let mut args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+                if self.gemini {
+                    if name == "rustudio_windows" {
+                        super::gemini_schema::strip_no_args_placeholder(&mut args);
+                    } else {
+                        args = match super::tools::restore_gemini_args(name, args) {
+                            Ok(args) => args,
+                            Err(e) => return Some(json!({ "jsonrpc":"2.0", "id":id, "error":{"code":-32602,"message":format!("Could not restore Gemini arguments for {name}: {e}")} })),
+                        };
+                    }
+                }
                 let r = self.call(name, &args);
                 result(&id, r)
             }
@@ -150,7 +177,8 @@ impl Bridge {
 pub fn run(argv: &[String]) -> i32 {
     let pid = argv.iter().position(|a| a == "--pid").and_then(|i| argv.get(i + 1)).and_then(|p| p.parse().ok());
     let token = std::env::var("RUSTUDIO_MCP_TOKEN").ok().filter(|t| !t.is_empty()).unwrap_or_else(|| settings::McpSettings::load(settings::path().as_deref()).token);
-    let mut b = Bridge { pid, token };
+    let gemini = std::env::var("RUSTUDIO_MCP_SCHEMA").map(|v| v.eq_ignore_ascii_case("gemini")).unwrap_or(false);
+    let mut b = Bridge { pid, token, gemini };
     let stdin = std::io::stdin();
     let mut out = std::io::stdout();
     for line in stdin.lock().lines() {
@@ -176,10 +204,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn gemini_client_gets_sanitized_stdio_tool_schemas() {
+        let dir = std::env::temp_dir().join(format!("rustudio-mcp-gemini-bridge-{}", std::process::id()));
+        std::env::set_var("RUSTUDIO_MCP_SESSIONS", &dir);
+        let mut b = Bridge { pid: None, token: "x".into(), gemini: false };
+        let _ = b.handle(&json!({
+            "jsonrpc":"2.0","id":1,"method":"initialize",
+            "params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"Gemini","version":"test"}}
+        })).unwrap();
+        assert!(b.gemini);
+        let list = b.handle(&json!({"jsonrpc":"2.0","id":2,"method":"tools/list"})).unwrap();
+        let session = list["result"]["tools"].as_array().unwrap().iter()
+            .find(|tool| tool["name"] == "session_info").unwrap();
+        assert!(session["inputSchema"]["properties"]["__mobile_studio_no_args"].is_object());
+    }
+
+    #[test]
     fn the_bridge_lists_tools_without_a_window() {
         let dir = std::env::temp_dir().join(format!("rustudio-mcp-bridge-{}", std::process::id()));
         std::env::set_var("RUSTUDIO_MCP_SESSIONS", &dir);
-        let mut b = Bridge { pid: None, token: "x".into() };
+        let mut b = Bridge { pid: None, token: "x".into(), gemini: false };
         let init = b.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18" } })).unwrap();
         assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
         let list = b.handle(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();

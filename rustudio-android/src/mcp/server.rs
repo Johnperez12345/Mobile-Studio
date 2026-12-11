@@ -328,7 +328,9 @@ fn handle(req: &Request, out: &mut TcpStream, tx: &Sender<Job>, shared: &Arc<Mut
                 .unwrap_or_else(|| "client".into());
             let info = shared.lock().unwrap().info.clone();
             let mut call = |tool: &str, args: J| call_editor(tx, shared, tool, args, &client);
-            let reply = handle_message(&msg, &info, &mut call);
+            let forced_gemini = req.path.split_once('?').map(|(_, query)| query.split('&').any(|part| matches!(part, "schema=gemini" | "compat=gemini"))).unwrap_or(false);
+            let gemini = forced_gemini || client.to_ascii_lowercase().contains("gemini");
+            let reply = handle_message(&msg, &info, gemini, &mut call);
             let mut headers = vec![
                 ("Content-Type", "application/json".to_string()),
                 ("Access-Control-Expose-Headers", "Mcp-Session-Id".to_string()),
@@ -373,7 +375,7 @@ pub struct Reply {
 
 /// One JSON-RPC message: initialize, ping, tools/list, tools/call (through
 /// `call`), notifications.
-pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolResult) -> Reply {
+pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str, J) -> ToolResult) -> Reply {
     let id = msg.get("id").cloned();
     let method = msg.get("method").and_then(|m| m.as_str()).unwrap_or("");
     let ok = |result: J| Reply { response: Some(json!({ "jsonrpc": "2.0", "id": id.clone(), "result": result })), initialized: None };
@@ -408,7 +410,17 @@ pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolRe
             r
         }
         "ping" => ok(json!({})),
-        "tools/list" => ok(json!({ "tools": super::tools::list() })),
+        "tools/list" => {
+            let tools = if gemini {
+                match super::tools::list_gemini() {
+                    Ok(tools) => tools,
+                    Err(e) => return err(-32603, format!("Gemini schema conversion failed safely: {e}")),
+                }
+            } else {
+                super::tools::list()
+            };
+            ok(json!({ "tools": tools }))
+        },
         "tools/call" => {
             let Some(name) = params.get("name").and_then(|n| n.as_str()) else {
                 return err(-32602, "tools/call needs a name".into());
@@ -417,6 +429,14 @@ pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolRe
                 return err(-32602, format!("Unknown tool: {name}"));
             }
             let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+            let args = if gemini {
+                match super::tools::restore_gemini_args(name, args) {
+                    Ok(args) => args,
+                    Err(e) => return err(-32602, format!("Could not restore Gemini arguments for {name}: {e}")),
+                }
+            } else {
+                args
+            };
             let r = call(name, args);
             ok(json!({ "content": r.content, "isError": r.is_error }))
         }
@@ -449,7 +469,7 @@ mod tests {
             calls.push((tool.to_string(), args.clone()));
             ToolResult::text(format!("{tool} {args}"))
         };
-        handle_message(&msg, &json!({ "pid": 1, "title": "Place1" }), &mut call)
+        handle_message(&msg, &json!({ "pid": 1, "title": "Place1" }), false, &mut call)
     }
 
     #[test]
@@ -474,6 +494,49 @@ mod tests {
         assert_eq!(bad["error"]["code"], -32602);
         let unknown = rpc(json!({ "jsonrpc": "2.0", "id": 5, "method": "sampling/whatever" })).response.unwrap();
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn gemini_list_and_call_use_the_same_original_schema() {
+        let list_msg = json!({"jsonrpc":"2.0","id":1,"method":"tools/list"});
+        let mut unused = |_name: &str, _args: J| ToolResult::text("unused");
+        let listed = handle_message(&list_msg, &json!({}), true, &mut unused).response.unwrap();
+        let set_properties = listed["result"]["tools"].as_array().unwrap().iter()
+            .find(|tool| tool["name"] == "set_properties").unwrap();
+        assert_eq!(set_properties["inputSchema"]["properties"]["properties"]["type"], "string");
+
+        let call_msg = json!({
+            "jsonrpc":"2.0","id":2,"method":"tools/call",
+            "params":{"name":"set_properties","arguments":{
+                "path":"Workspace.Part",
+                "properties":"{\"Transparency\":0.5}"
+            }}
+        });
+        let mut received: Option<J> = None;
+        let mut call = |_name: &str, args: J| {
+            received = Some(args);
+            ToolResult::text("ok")
+        };
+        let reply = handle_message(&call_msg, &json!({}), true, &mut call).response.unwrap();
+        drop(call);
+        assert_eq!(reply["result"]["isError"], false);
+        assert_eq!(received.unwrap()["properties"]["Transparency"], json!(0.5));
+    }
+
+    #[test]
+    fn gemini_no_argument_placeholder_is_removed_before_call() {
+        let msg = json!({
+            "jsonrpc":"2.0","id":3,"method":"tools/call",
+            "params":{"name":"session_info","arguments":{"__mobile_studio_no_args":"ignored"}}
+        });
+        let mut received: Option<J> = None;
+        let mut call = |_name: &str, args: J| {
+            received = Some(args);
+            ToolResult::text("ok")
+        };
+        let _ = handle_message(&msg, &json!({}), true, &mut call);
+        drop(call);
+        assert_eq!(received.unwrap(), json!({}));
     }
 
     #[test]

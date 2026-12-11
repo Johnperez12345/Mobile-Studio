@@ -179,6 +179,44 @@ pub fn find(name: &str) -> Option<&'static ToolDef> {
     all_tools().find(|t| t.name == name)
 }
 
+
+/// Gemini-compatible declarations. Every input schema is normalized from
+/// the same ToolDef used by the ordinary MCP list.
+pub fn list_gemini() -> Result<Vec<J>, String> {
+    let mut listed = list();
+    for tool in &mut listed {
+        let original = tool.get("inputSchema").cloned().unwrap_or_else(|| json!({"type":"object","properties":{}}));
+        let mut clean = super::gemini_schema::sanitize_schema(&original)?;
+        let props = clean.get_mut("properties").and_then(J::as_object_mut);
+        if let Some(props) = props {
+            if props.is_empty() {
+                props.insert("__mobile_studio_no_args".into(), json!({
+                    "type":"string",
+                    "description":"Internal compatibility placeholder. Do not provide a value."
+                }));
+                let desc = tool.get("description").and_then(J::as_str).unwrap_or("").to_owned();
+                tool["description"] = json!(format!("{desc} This tool takes no arguments; ignore the internal placeholder property."));
+            }
+        }
+        tool["inputSchema"] = clean;
+    }
+    Ok(listed)
+}
+
+/// Restores the exact JSON value shape expected by the original MCP tool.
+pub fn restore_gemini_args(name: &str, args: J) -> Result<J, String> {
+    let Some(def) = find(name) else { return Ok(args) };
+    let props: J = serde_json::from_str(&def.props.replace("PATH", PATH))
+        .map_err(|e| format!("could not rebuild original schema for {name}: {e}"))?;
+    let mut original = json!({"type":"object","properties":props});
+    if !def.required.is_empty() {
+        original["required"] = json!(def.required);
+    }
+    let mut restored = super::gemini_schema::restore_value(&args, &original)?;
+    super::gemini_schema::strip_no_args_placeholder(&mut restored);
+    Ok(restored)
+}
+
 /// The `tools/list` entries.
 pub fn list() -> Vec<J> {
     all_tools()
@@ -205,6 +243,34 @@ pub fn list() -> Vec<J> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn all_tool_schemas_are_gemini_compatible() {
+        let normal = list();
+        let gemini = list_gemini().expect("all MCP tool schemas must convert without lossy intersections");
+        assert_eq!(gemini.len(), normal.len());
+        for tool in &gemini {
+            assert_eq!(tool["inputSchema"]["type"], "object");
+            assert!(tool["inputSchema"]["properties"].is_object(), "{}", tool["name"]);
+        }
+    }
+
+    #[test]
+    fn no_argument_placeholder_is_removed_before_dispatch() {
+        let args = restore_gemini_args("session_info", json!({
+            "__mobile_studio_no_args": "ignored"
+        })).unwrap();
+        assert_eq!(args, json!({}));
+    }
+
+    #[test]
+    fn freeform_tool_arguments_are_restored_as_objects() {
+        let args = restore_gemini_args("set_properties", json!({
+            "path": "Workspace.Part",
+            "properties": "{\"Transparency\":0.5}"
+        })).unwrap();
+        assert_eq!(args["properties"]["Transparency"], json!(0.5));
+    }
 
     #[test]
     fn every_schema_parses_and_names_are_unique() {

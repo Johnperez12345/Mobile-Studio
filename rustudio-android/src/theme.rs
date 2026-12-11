@@ -14,47 +14,47 @@ use egui::{Color32, CornerRadius, Stroke};
 
 // ------------------------------------------------------------------ Backwards-compatible dark constants
 
-/// Deep canvas / dock backdrop (#0F1117).
-pub const BG: Color32 = Color32::from_rgb(15, 17, 23);
-/// Panel body surface (#181C26).
-pub const PANEL: Color32 = Color32::from_rgb(24, 28, 38);
-/// Elevated inputs, dropdowns, and pills (#1F2432).
-pub const PANEL_ALT: Color32 = Color32::from_rgb(31, 36, 50);
-/// Chrome, ribbon, and panel header surface (#161A23).
-pub const PANEL_DARK: Color32 = Color32::from_rgb(22, 26, 35);
-/// Top menu bar and status bar surface (#12151E).
-pub const MENU_BAR: Color32 = Color32::from_rgb(18, 21, 30);
-/// Selected ribbon tab / toggled tool pill (#2C3345).
-pub const ACTIVE_TAB: Color32 = Color32::from_rgb(44, 51, 69);
-/// Crisp subtle 1px borders and dividers (#2A303E).
-pub const DIVIDER: Color32 = Color32::from_rgb(42, 48, 62);
+/// Neutral black canvas / dock backdrop (#191919).
+pub const BG: Color32 = Color32::from_rgb(25, 25, 25);
+/// Charcoal panel body surface (#252525).
+pub const PANEL: Color32 = Color32::from_rgb(37, 37, 37);
+/// Elevated inputs, dropdowns, and pills (#303030).
+pub const PANEL_ALT: Color32 = Color32::from_rgb(48, 48, 48);
+/// Chrome, ribbon, and panel header surface (#202020).
+pub const PANEL_DARK: Color32 = Color32::from_rgb(32, 32, 32);
+/// Top menu bar and status bar surface (#202020).
+pub const MENU_BAR: Color32 = Color32::from_rgb(32, 32, 32);
+/// Selected ribbon tab / toggled tool pill (#3A3A3A).
+pub const ACTIVE_TAB: Color32 = Color32::from_rgb(58, 58, 58);
+/// Crisp subtle 1px borders and dividers (#3D3D3D).
+pub const DIVIDER: Color32 = Color32::from_rgb(61, 61, 61);
 /// Primary readable text (#E9ECF5).
 pub const TEXT: Color32 = Color32::from_rgb(233, 236, 245);
 /// Muted secondary text (#8E96A8).
 pub const TEXT_DIM: Color32 = Color32::from_rgb(142, 150, 168);
-/// Vibrant Studio accent blue (#1D63FF).
-pub const ACCENT: Color32 = Color32::from_rgb(29, 99, 255);
-/// Accent hover blue (#2563EB).
-pub const ACCENT_HOVER: Color32 = Color32::from_rgb(37, 99, 235);
-/// Selection highlight blue (#2563EB).
-pub const SELECT: Color32 = Color32::from_rgb(37, 99, 235);
-/// Selection background fill (#1D3566).
-pub const SELECT_BG: Color32 = Color32::from_rgb(29, 53, 102);
-/// Clean slate hover fill (#272E3E).
-pub const HOVER_BG: Color32 = Color32::from_rgb(39, 46, 62);
+/// Roblox Studio-inspired selection blue (#0078D4).
+pub const ACCENT: Color32 = Color32::from_rgb(0, 120, 212);
+/// Accent hover blue (#168BE8).
+pub const ACCENT_HOVER: Color32 = Color32::from_rgb(22, 139, 232);
+/// Selection highlight blue (#0078D4).
+pub const SELECT: Color32 = Color32::from_rgb(0, 120, 212);
+/// Selection background fill (#164B78).
+pub const SELECT_BG: Color32 = Color32::from_rgb(22, 75, 120);
+/// Neutral charcoal hover fill (#444444).
+pub const HOVER_BG: Color32 = Color32::from_rgb(68, 68, 68);
 /// 3D hover outline (Studio's "Hover Over Color").
 pub const HOVER_3D: Color32 = Color32::from_rgb(179, 230, 255);
 pub const WARN: Color32 = Color32::from_rgb(245, 194, 84);
 pub const ERROR: Color32 = Color32::from_rgb(239, 83, 80);
 
-/// Hero card background for update / modal cards (#191C24).
-pub const CARD_BG: Color32 = Color32::from_rgb(25, 28, 36);
-/// Hero card subtle 1px border (#2A2F3D).
-pub const CARD_BORDER: Color32 = Color32::from_rgb(42, 47, 61);
-/// Dark pill button background (#1A1F2B).
-pub const PILL_BG: Color32 = Color32::from_rgb(26, 31, 43);
-/// Dark pill button hover background (#252C3C).
-pub const PILL_HOVER: Color32 = Color32::from_rgb(37, 44, 60);
+/// Hero card background for update / modal cards (#292929).
+pub const CARD_BG: Color32 = Color32::from_rgb(41, 41, 41);
+/// Hero card subtle 1px border (#3D3D3D).
+pub const CARD_BORDER: Color32 = Color32::from_rgb(61, 61, 61);
+/// Dark pill button background (#303030).
+pub const PILL_BG: Color32 = Color32::from_rgb(48, 48, 48);
+/// Dark pill button hover background (#3A3A3A).
+pub const PILL_HOVER: Color32 = Color32::from_rgb(58, 58, 58);
 
 // ------------------------------------------------------------------ ThemePalette
 
@@ -161,91 +161,91 @@ fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
 
-/// Built-in refined deep navy-slate Dark theme (`dark`).
+/// Built-in neutral black / charcoal Dark theme (`dark`).
 pub fn dark_palette() -> ThemePalette {
     ThemePalette {
         is_light: false,
 
         // Core Surfaces
-        canvas: rgb(0x0F, 0x11, 0x17),
-        bar: rgb(0x12, 0x15, 0x1E),
-        chrome: rgb(0x14, 0x17, 0x20),
-        panel: rgb(0x18, 0x1C, 0x26),
-        panel_alt: rgb(0x1F, 0x24, 0x32),
-        card: rgb(0x19, 0x1C, 0x24),
-        card_hover: rgb(0x22, 0x28, 0x36),
-        input_bg: rgb(0x1F, 0x24, 0x32),
-        pill_bg: rgb(0x1F, 0x24, 0x32),
-        pill_hover: rgb(0x2A, 0x31, 0x44),
-        popup_bg: rgb(0x16, 0x1A, 0x24),
+        canvas: rgb(0x19, 0x19, 0x19),
+        bar: rgb(0x20, 0x20, 0x20),
+        chrome: rgb(0x20, 0x20, 0x20),
+        panel: rgb(0x25, 0x25, 0x25),
+        panel_alt: rgb(0x30, 0x30, 0x30),
+        card: rgb(0x29, 0x29, 0x29),
+        card_hover: rgb(0x35, 0x35, 0x35),
+        input_bg: rgb(0x30, 0x30, 0x30),
+        pill_bg: rgb(0x30, 0x30, 0x30),
+        pill_hover: rgb(0x3A, 0x3A, 0x3A),
+        popup_bg: rgb(0x25, 0x25, 0x25),
         overlay_scrim: rgba(0x07, 0x09, 0x0E, 0xB4),
 
         // Borders & Dividers
-        border: rgb(0x2A, 0x30, 0x3E),
-        border_subtle: rgb(0x21, 0x26, 0x34),
-        border_strong: rgb(0x3D, 0x46, 0x5C),
-        divider: rgb(0x2A, 0x30, 0x3E),
+        border: rgb(0x3D, 0x3D, 0x3D),
+        border_subtle: rgb(0x33, 0x33, 0x33),
+        border_strong: rgb(0x55, 0x55, 0x55),
+        divider: rgb(0x3D, 0x3D, 0x3D),
 
         // Text
         text: rgb(0xE9, 0xEC, 0xF5),
-        text_muted: rgb(0x9A, 0xA3, 0xB8),
-        text_dim: rgb(0x6E, 0x77, 0x8C),
+        text_muted: rgb(0xB5, 0xB5, 0xB5),
+        text_dim: rgb(0x88, 0x88, 0x88),
         text_on_accent: rgb(0xFF, 0xFF, 0xFF),
 
         // Accents & Semantic
-        accent: rgb(0x1D, 0x63, 0xFF),
-        accent_hover: rgb(0x33, 0x74, 0xFF),
-        accent_soft: rgba(0x1D, 0x63, 0xFF, 0x33),
-        accent_secondary: rgb(0x60, 0xA5, 0xFA),
+        accent: rgb(0x00, 0x78, 0xD4),
+        accent_hover: rgb(0x16, 0x8B, 0xE8),
+        accent_soft: rgba(0x00, 0x78, 0xD4, 0x33),
+        accent_secondary: rgb(0x56, 0xA9, 0xE8),
         success: rgb(0x34, 0xD3, 0x99),
         warning: rgb(0xF5, 0xC2, 0x54),
         danger: rgb(0xEF, 0x53, 0x50),
         info: rgb(0x38, 0xBD, 0xF8),
 
         // Selection & Tabs
-        selection: rgb(0x1D, 0x35, 0x66),
+        selection: rgb(0x16, 0x4B, 0x78),
         selection_text: rgb(0xFF, 0xFF, 0xFF),
-        tab_active: rgb(0x2C, 0x33, 0x45),
-        tab_inactive: rgb(0x14, 0x17, 0x20),
-        tab_hover: rgb(0x27, 0x2E, 0x3E),
-        hover: rgb(0x27, 0x2E, 0x3E),
+        tab_active: rgb(0x3A, 0x3A, 0x3A),
+        tab_inactive: rgb(0x20, 0x20, 0x20),
+        tab_hover: rgb(0x44, 0x44, 0x44),
+        hover: rgb(0x44, 0x44, 0x44),
 
         // Scrollbars & Controls
-        scrollbar_bg: rgb(0x12, 0x15, 0x1E),
-        scrollbar_thumb: rgb(0x38, 0x41, 0x55),
-        checkbox_bg: rgb(0x1F, 0x24, 0x32),
-        slider_track: rgb(0x27, 0x2E, 0x3E),
-        slider_fill: rgb(0x1D, 0x63, 0xFF),
+        scrollbar_bg: rgb(0x20, 0x20, 0x20),
+        scrollbar_thumb: rgb(0x66, 0x66, 0x66),
+        checkbox_bg: rgb(0x30, 0x30, 0x30),
+        slider_track: rgb(0x44, 0x44, 0x44),
+        slider_fill: rgb(0x00, 0x78, 0xD4),
 
         // Specialized Panels
-        start_sidebar: rgb(0x14, 0x17, 0x20),
-        start_canvas: rgb(0x0F, 0x11, 0x17),
-        start_card: rgb(0x19, 0x1C, 0x24),
-        start_card_hover: rgb(0x22, 0x28, 0x36),
+        start_sidebar: rgb(0x20, 0x20, 0x20),
+        start_canvas: rgb(0x19, 0x19, 0x19),
+        start_card: rgb(0x29, 0x29, 0x29),
+        start_card_hover: rgb(0x35, 0x35, 0x35),
 
-        explorer_row_alt: rgb(0x1B, 0x20, 0x2C),
-        explorer_selected: rgb(0x1D, 0x35, 0x66),
+        explorer_row_alt: rgb(0x2B, 0x2B, 0x2B),
+        explorer_selected: rgb(0x16, 0x4B, 0x78),
 
-        output_info: rgb(0x60, 0xA5, 0xFA),
+        output_info: rgb(0x56, 0xA9, 0xE8),
         output_warn: rgb(0xF5, 0xC2, 0x54),
         output_error: rgb(0xEF, 0x53, 0x50),
         output_print: rgb(0xE9, 0xEC, 0xF5),
 
-        anim_bg: rgb(0x12, 0x15, 0x1E),
-        anim_header: rgb(0x16, 0x1A, 0x24),
-        anim_track_even: rgb(0x18, 0x1C, 0x26),
+        anim_bg: rgb(0x20, 0x20, 0x20),
+        anim_header: rgb(0x25, 0x25, 0x25),
+        anim_track_even: rgb(0x25, 0x25, 0x25),
         anim_track_odd: rgb(0x15, 0x19, 0x22),
         anim_playhead: rgb(0x3B, 0x82, 0xF6),
         anim_keyframe: rgb(0x93, 0xC5, 0xFD),
         anim_keyframe_selected: rgb(0xF5, 0xC2, 0x54),
-        anim_accent: rgb(0x1D, 0x63, 0xFF),
+        anim_accent: rgb(0x00, 0x78, 0xD4),
         anim_event: rgb(0xA7, 0x8B, 0xFA),
 
-        script_bg: rgb(0x12, 0x15, 0x1D),
-        script_gutter: rgb(0x16, 0x1A, 0x24),
-        script_line_highlight: rgba(0x2A, 0x34, 0x4D, 0x80),
+        script_bg: rgb(0x1B, 0x1B, 0x1B),
+        script_gutter: rgb(0x25, 0x25, 0x25),
+        script_line_highlight: rgba(0x00, 0x78, 0xD4, 0x28),
 
-        status_bar: rgb(0x12, 0x15, 0x1E),
+        status_bar: rgb(0x20, 0x20, 0x20),
         status_playing: rgb(0x16, 0x65, 0x34),
 
         joystick_bg: rgb(0x12, 0x16, 0x1E),
@@ -255,97 +255,105 @@ pub fn dark_palette() -> ThemePalette {
     }
 }
 
-/// Built-in crisp modern studio Light theme (`light`).
+/// Built-in Roblox-Studio-inspired neutral Light theme (`light`).
+/// Uses the familiar soft gray editor chrome, white panels, and clear blue selection
+/// accents while keeping Mobile Studio's own identity and assets.
 pub fn light_palette() -> ThemePalette {
     ThemePalette {
         is_light: true,
 
-        // Core Surfaces
-        canvas: rgb(0xEA, 0xEE, 0xF5),
-        bar: rgb(0xF4, 0xF6, 0xFA),
-        chrome: rgb(0xF4, 0xF6, 0xFA),
-        panel: rgb(0xFF, 0xFF, 0xFF),
-        panel_alt: rgb(0xF0, 0xF3, 0xF8),
+        // Core Surfaces — classic neutral desktop-studio chrome
+        canvas: rgb(0xE5, 0xE7, 0xEB),
+        bar: rgb(0xF4, 0xF4, 0xF4),
+        chrome: rgb(0xEB, 0xEB, 0xEB),
+        panel: rgb(0xF8, 0xF8, 0xF8),
+        panel_alt: rgb(0xEF, 0xEF, 0xEF),
         card: rgb(0xFF, 0xFF, 0xFF),
-        card_hover: rgb(0xF4, 0xF7, 0xFC),
-        input_bg: rgb(0xF0, 0xF3, 0xF8),
-        pill_bg: rgb(0xF0, 0xF3, 0xF8),
-        pill_hover: rgb(0xE2, 0xE8, 0xF2),
+        card_hover: rgb(0xF0, 0xF5, 0xFA),
+        input_bg: rgb(0xFF, 0xFF, 0xFF),
+        pill_bg: rgb(0xE8, 0xE8, 0xE8),
+        pill_hover: rgb(0xD9, 0xE8, 0xF6),
         popup_bg: rgb(0xFF, 0xFF, 0xFF),
-        overlay_scrim: rgba(0x0F, 0x17, 0x2A, 0x66),
+        overlay_scrim: rgba(0x20, 0x28, 0x32, 0x66),
 
         // Borders & Dividers
-        border: rgb(0xD0, 0xD7, 0xE2),
-        border_subtle: rgb(0xE2, 0xE8, 0xF0),
-        border_strong: rgb(0x94, 0xA3, 0xB8),
-        divider: rgb(0xD0, 0xD7, 0xE2),
+        border: rgb(0xC8, 0xCC, 0xD1),
+        border_subtle: rgb(0xDD, 0xE0, 0xE4),
+        border_strong: rgb(0x9A, 0xA3, 0xAD),
+        divider: rgb(0xD0, 0xD3, 0xD7),
 
         // Text
-        text: rgb(0x11, 0x18, 0x27),
-        text_muted: rgb(0x4B, 0x55, 0x63),
-        text_dim: rgb(0x6B, 0x72, 0x80),
+        text: rgb(0x24, 0x28, 0x2D),
+        text_muted: rgb(0x55, 0x5D, 0x66),
+        text_dim: rgb(0x78, 0x80, 0x89),
         text_on_accent: rgb(0xFF, 0xFF, 0xFF),
 
-        // Accents & Semantic
-        accent: rgb(0x1D, 0x63, 0xFF),
-        accent_hover: rgb(0x15, 0x53, 0xE0),
-        accent_soft: rgba(0x1D, 0x63, 0xFF, 0x22),
-        accent_secondary: rgb(0x02, 0x84, 0xC7),
-        success: rgb(0x16, 0xA3, 0x4A),
-        warning: rgb(0xD9, 0x77, 0x06),
-        danger: rgb(0xDC, 0x26, 0x26),
-        info: rgb(0x02, 0x84, 0xC7),
+        // Accents & Semantic — familiar Studio blue, not Roblox branding
+        accent: rgb(0x00, 0x78, 0xD4),
+        accent_hover: rgb(0x00, 0x66, 0xB8),
+        accent_soft: rgba(0x00, 0x78, 0xD4, 0x24),
+        accent_secondary: rgb(0x35, 0x91, 0xD8),
+        success: rgb(0x20, 0x8A, 0x45),
+        warning: rgb(0xB8, 0x70, 0x00),
+        danger: rgb(0xC9, 0x32, 0x32),
+        info: rgb(0x00, 0x78, 0xD4),
 
         // Selection & Tabs
-        selection: rgb(0xDB, 0xEA, 0xFE),
-        selection_text: rgb(0x1E, 0x3A, 0x8A),
+        selection: rgb(0xC9, 0xE4, 0xFA),
+        selection_text: rgb(0x13, 0x3C, 0x5C),
         tab_active: rgb(0xFF, 0xFF, 0xFF),
-        tab_inactive: rgb(0xEC, 0xF0, 0xF6),
-        tab_hover: rgb(0xE2, 0xE8, 0xF2),
-        hover: rgb(0xE5, 0xEB, 0xF4),
+        tab_inactive: rgb(0xE5, 0xE5, 0xE5),
+        tab_hover: rgb(0xD9, 0xE8, 0xF6),
+        hover: rgb(0xE3, 0xEF, 0xF8),
 
         // Scrollbars & Controls
-        scrollbar_bg: rgb(0xF1, 0xF5, 0xF9),
-        scrollbar_thumb: rgb(0xB8, 0xC4, 0xD6),
-        checkbox_bg: rgb(0xF0, 0xF3, 0xF8),
-        slider_track: rgb(0xD8, 0xE0, 0xEC),
-        slider_fill: rgb(0x1D, 0x63, 0xFF),
+        scrollbar_bg: rgb(0xE9, 0xEA, 0xEC),
+        scrollbar_thumb: rgb(0xB5, 0xBB, 0xC2),
+        checkbox_bg: rgb(0xFF, 0xFF, 0xFF),
+        slider_track: rgb(0xD1, 0xD5, 0xDA),
+        slider_fill: rgb(0x00, 0x78, 0xD4),
 
-        // Specialized Panels
-        start_sidebar: rgb(0xF4, 0xF6, 0xFA),
-        start_canvas: rgb(0xEA, 0xEE, 0xF5),
+        // Specialized Panels — Start Page
+        start_sidebar: rgb(0xEB, 0xEB, 0xEB),
+        start_canvas: rgb(0xE5, 0xE7, 0xEB),
         start_card: rgb(0xFF, 0xFF, 0xFF),
-        start_card_hover: rgb(0xF4, 0xF7, 0xFC),
+        start_card_hover: rgb(0xF0, 0xF5, 0xFA),
 
-        explorer_row_alt: rgb(0xF8, 0xFA, 0xFC),
-        explorer_selected: rgb(0xDB, 0xEA, 0xFE),
+        // Explorer
+        explorer_row_alt: rgb(0xF1, 0xF2, 0xF3),
+        explorer_selected: rgb(0xC9, 0xE4, 0xFA),
 
-        output_info: rgb(0x03, 0x69, 0xA1),
-        output_warn: rgb(0xB4, 0x53, 0x09),
-        output_error: rgb(0xDC, 0x26, 0x26),
-        output_print: rgb(0x11, 0x18, 0x27),
+        // Output
+        output_info: rgb(0x00, 0x66, 0xA8),
+        output_warn: rgb(0x9A, 0x60, 0x00),
+        output_error: rgb(0xC9, 0x32, 0x32),
+        output_print: rgb(0x24, 0x28, 0x2D),
 
-        anim_bg: rgb(0xF4, 0xF6, 0xFA),
-        anim_header: rgb(0xE8, 0xED, 0xF5),
-        anim_track_even: rgb(0xFF, 0xFF, 0xFF),
-        anim_track_odd: rgb(0xF6, 0xF8, 0xFC),
-        anim_playhead: rgb(0x1D, 0x63, 0xFF),
-        anim_keyframe: rgb(0x25, 0x63, 0xEB),
-        anim_keyframe_selected: rgb(0xD9, 0x77, 0x06),
-        anim_accent: rgb(0x1D, 0x63, 0xFF),
-        anim_event: rgb(0x7C, 0x3A, 0xED),
+        // Animation Editor
+        anim_bg: rgb(0xF0, 0xF0, 0xF0),
+        anim_header: rgb(0xE5, 0xE5, 0xE5),
+        anim_track_even: rgb(0xFA, 0xFA, 0xFA),
+        anim_track_odd: rgb(0xF1, 0xF1, 0xF1),
+        anim_playhead: rgb(0x00, 0x78, 0xD4),
+        anim_keyframe: rgb(0x35, 0x91, 0xD8),
+        anim_keyframe_selected: rgb(0xE0, 0x91, 0x00),
+        anim_accent: rgb(0x00, 0x78, 0xD4),
+        anim_event: rgb(0x80, 0x55, 0xB8),
 
-        script_bg: rgb(0xFA, 0xFB, 0xFD),
-        script_gutter: rgb(0xF0, 0xF3, 0xF8),
-        script_line_highlight: rgba(0xDB, 0xEA, 0xFE, 0xA0),
+        // Script Editor — readable neutral code surface
+        script_bg: rgb(0xFA, 0xFA, 0xFA),
+        script_gutter: rgb(0xF0, 0xF0, 0xF0),
+        script_line_highlight: rgba(0x00, 0x78, 0xD4, 0x16),
 
-        status_bar: rgb(0xF4, 0xF6, 0xFA),
-        status_playing: rgb(0x15, 0x80, 0x3D),
+        // Status Bar
+        status_bar: rgb(0xE7, 0xE7, 0xE7),
+        status_playing: rgb(0xD8, 0xF0, 0xDF),
 
-        joystick_bg: rgb(0xF4, 0xF7, 0xFC),
-        joystick_ring: rgb(0x33, 0x41, 0x55),
-        joystick_knob: rgb(0x47, 0x55, 0x69),
-        joystick_accent: rgb(0x1D, 0x63, 0xFF),
+        // Editor Joystick
+        joystick_bg: rgb(0xF0, 0xF2, 0xF4),
+        joystick_ring: rgb(0x4C, 0x59, 0x68),
+        joystick_knob: rgb(0xFF, 0xFF, 0xFF),
+        joystick_accent: rgb(0x00, 0x78, 0xD4),
     }
 }
 
@@ -581,6 +589,22 @@ pub fn init_from_settings() {
         s.loaded_dir = true;
     }
     let saved = rustudio_core::rustudio_settings::active_theme();
+    // Move Android installs to the neutral black Studio workspace once.
+    // A separate marker means later Light / Christmas / custom choices persist.
+    #[cfg(target_os = "android")]
+    if !rustudio_core::rustudio_settings::android_black_theme_migration_done() {
+        let env_theme = std::env::var("RUSTUDIO_THEME").ok().filter(|v| !v.trim().is_empty());
+        // Only migrate the previous Android Light default. Keep an explicit
+        // Christmas or imported theme selected by the user.
+        let migrate_previous_light_default = env_theme.is_none() && saved.eq_ignore_ascii_case("light");
+        if migrate_previous_light_default {
+            let _ = set_active_internal("dark", true);
+        }
+        rustudio_core::rustudio_settings::mark_android_black_theme_migration_done();
+        if migrate_previous_light_default {
+            return;
+        }
+    }
     if !set_active_internal(&saved, false) {
         let _ = set_active_internal("dark", false);
     }
@@ -1496,6 +1520,17 @@ mod tests {
                 spec.name
             );
         }
+    }
+
+    #[test]
+    fn studio_light_palette_uses_neutral_chrome_and_blue_selection() {
+        let p = light_palette();
+        assert!(p.is_light);
+        assert_eq!(p.bar, Color32::from_rgb(0xF4, 0xF4, 0xF4));
+        assert_eq!(p.chrome, Color32::from_rgb(0xEB, 0xEB, 0xEB));
+        assert_eq!(p.panel, Color32::from_rgb(0xF8, 0xF8, 0xF8));
+        assert_eq!(p.accent, Color32::from_rgb(0x00, 0x78, 0xD4));
+        assert_eq!(p.explorer_selected, Color32::from_rgb(0xC9, 0xE4, 0xFA));
     }
 
     #[test]
