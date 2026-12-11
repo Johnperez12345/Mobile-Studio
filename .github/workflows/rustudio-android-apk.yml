@@ -6,19 +6,19 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "rustudio-android/**"
+      - "mobile-studio/**"
       - ".github/workflows/rustudio-android-apk.yml"
   push:
     branches: [main]
     paths:
-      - "rustudio-android/**"
+      - "mobile-studio/**"
       - ".github/workflows/rustudio-android-apk.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: rustudio-android-apk-${{ github.ref }}
+  group: mobile-studio-apk-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -53,11 +53,11 @@ jobs:
           D8="$ANDROID_HOME/build-tools/35.0.0/d8"
           mkdir -p /tmp/rustudio-java /tmp/rustudio-dex
           javac --release 11 -classpath "$ANDROID_JAR" -d /tmp/rustudio-java \
-            rustudio-android/crates/rustudio-android/java/com/logosforgestudios/rustudio/*.java
+            mobile-studio/crates/rustudio-android/java/com/logosforgestudios/rustudio/*.java
           "$D8" --min-api 26 --lib "$ANDROID_JAR" --output /tmp/rustudio-dex \
             /tmp/rustudio-java/com/logosforgestudios/rustudio/*.class
-          cp /tmp/rustudio-dex/classes.dex rustudio-android/crates/rustudio-android/classes.dex
-          ls -lh rustudio-android/crates/rustudio-android/classes.dex
+          cp /tmp/rustudio-dex/classes.dex mobile-studio/crates/rustudio-android/classes.dex
+          ls -lh mobile-studio/crates/rustudio-android/classes.dex
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -73,7 +73,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            rustudio-android -> rustudio-android/target
+            mobile-studio -> mobile-studio/target
           cache-directories: |
             ~/.cache/x
 
@@ -122,14 +122,14 @@ jobs:
           # Small top bevels add the crisp dimensional look without clutter.
           d.line(p([(256,82),(256,255)]), fill=(70,73,78,255), width=5*S)
           im = im.resize((512,512), Image.Resampling.LANCZOS)
-          target = Path("rustudio-android/assets/icons/mobile-studio.png")
+          target = Path("mobile-studio/assets/icons/mobile-studio.png")
           target.parent.mkdir(parents=True, exist_ok=True)
           im.save(target, format="PNG", optimize=True)
           print(f"Generated {target}: {im.size[0]}x{im.size[1]}")
           PY
 
       - name: Build release APK
-        working-directory: rustudio-android
+        working-directory: mobile-studio
         env:
           CARGO_PROFILE_RELEASE_LTO: thin
         run: x build -p rustudio-android --platform android --arch arm64 --format apk --release
@@ -139,10 +139,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$(find rustudio-android/target/x -type f -name '*.apk' -print -quit)"
+          apk="$(find mobile-studio/target/x -type f -name '*.apk' -print -quit)"
           if [ -z "$apk" ]; then
             echo "xbuild completed without producing an APK. Available outputs:"
-            find rustudio-android/target/x -maxdepth 7 -type f | head -200
+            find mobile-studio/target/x -maxdepth 7 -type f | head -200
             exit 1
           fi
           echo "path=$apk" >> "$GITHUB_OUTPUT"
@@ -159,7 +159,7 @@ jobs:
         run: |
           set -euo pipefail
           apk="${{ steps.apk.outputs.path }}"
-          dex="rustudio-android/crates/rustudio-android/classes.dex"
+          dex="mobile-studio/crates/rustudio-android/classes.dex"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           test -s "$apk"
           test -s "$dex"
