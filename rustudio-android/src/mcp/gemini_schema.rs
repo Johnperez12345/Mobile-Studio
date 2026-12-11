@@ -249,6 +249,7 @@ pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, St
     let Some(schema) = original_schema.as_object() else { return Ok(value.clone()) };
 
     // Multi-branch unions are sent to Gemini as JSON-encoded strings.
+    // Parse the model's JSON string before matching the original MCP branches.
     // Detect the original union directly: the marker exists only in the
     // sanitized Gemini schema, while this function receives the MCP schema.
     let union_branches: Option<Vec<Value>> = if let Some(types) = schema.get("type").and_then(Value::as_array) {
