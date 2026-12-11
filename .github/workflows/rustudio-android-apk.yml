@@ -6,12 +6,12 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "rustudio-android/**"
+      - "mobile-studio/**"
       - ".github/workflows/rustudio-android-apk.yml"
   push:
     branches: [main]
     paths:
-      - "rustudio-android/**"
+      - "mobile-studio/**"
       - ".github/workflows/rustudio-android-apk.yml"
 
 permissions:
@@ -53,11 +53,11 @@ jobs:
           D8="$ANDROID_HOME/build-tools/35.0.0/d8"
           mkdir -p /tmp/rustudio-java /tmp/rustudio-dex
           javac --release 11 -classpath "$ANDROID_JAR" -d /tmp/rustudio-java \
-            rustudio-android/crates/rustudio-android/java/com/logosforgestudios/rustudio/*.java
+            mobile-studio/crates/mobile-studio/java/com/logosforgestudios/rustudio/*.java
           "$D8" --min-api 26 --lib "$ANDROID_JAR" --output /tmp/rustudio-dex \
             /tmp/rustudio-java/com/logosforgestudios/rustudio/*.class
-          cp /tmp/rustudio-dex/classes.dex rustudio-android/crates/rustudio-android/classes.dex
-          ls -lh rustudio-android/crates/rustudio-android/classes.dex
+          cp /tmp/rustudio-dex/classes.dex mobile-studio/crates/mobile-studio/classes.dex
+          ls -lh mobile-studio/crates/mobile-studio/classes.dex
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -73,7 +73,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            rustudio-android -> rustudio-android/target
+            rustudio-android -> mobile-studio/target
           cache-directories: |
             ~/.cache/x
 
@@ -126,7 +126,7 @@ jobs:
                  chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) +
                  chunk(b'IDAT', zlib.compress(raw, 9)) +
                  chunk(b'IEND', b''))
-          target = Path('rustudio-android/assets/icons/mobile-studio.png')
+          target = Path('mobile-studio/assets/icons/mobile-studio.png')
           target.write_bytes(png)
           assert target.stat().st_size > 512
           print(f'Generated {target}: {w}x{h}, {target.stat().st_size} bytes')
@@ -143,10 +143,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$(find rustudio-android/target/x -type f -name '*.apk' -print -quit)"
+          apk="$(find mobile-studio/target/x -type f -name '*.apk' -print -quit)"
           if [ -z "$apk" ]; then
             echo "xbuild completed without producing an APK. Available outputs:"
-            find rustudio-android/target/x -maxdepth 7 -type f | head -200
+            find mobile-studio/target/x -maxdepth 7 -type f | head -200
             exit 1
           fi
           echo "path=$apk" >> "$GITHUB_OUTPUT"
@@ -163,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           apk="${{ steps.apk.outputs.path }}"
-          dex="rustudio-android/crates/rustudio-android/classes.dex"
+          dex="mobile-studio/crates/mobile-studio/classes.dex"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           test -s "$apk"
           test -s "$dex"
