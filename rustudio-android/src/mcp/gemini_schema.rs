@@ -260,12 +260,10 @@ pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, St
                 branch.insert("type".into(), json!(kind));
                 Value::Object(branch)
             })
-        }).filter(|branch| branch.get("type").and_then(Value::as_str) != Some("null")).collect())
+        }).collect())
     } else {
         schema.get("anyOf").or_else(|| schema.get("oneOf"))
-            .and_then(Value::as_array).map(|branches| branches.iter()
-                .filter(|branch| branch.get("type").and_then(Value::as_str) != Some("null"))
-                .cloned().collect())
+            .and_then(Value::as_array).map(|branches| branches.to_vec())
     };
     if let Some(branches) = union_branches.filter(|branches| branches.len() > 1) {
         let Value::String(encoded) = value else {
@@ -273,13 +271,17 @@ pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, St
         };
         let parsed: Value = serde_json::from_str(encoded)
             .map_err(|e| format!("Gemini union argument is not valid JSON: {e}"))?;
+        let matching: Vec<&Value> = branches.iter()
+            .filter(|branch| matches_type(&parsed, branch))
+            .collect();
+        if schema.get("oneOf").is_some() && matching.len() != 1 {
+            return Err("decoded oneOf argument must match exactly one original branch".into());
+        }
         let mut outcomes = Vec::new();
-        for branch in &branches {
-            if matches_type(&parsed, branch) {
-                if let Ok(candidate) = restore_value(&parsed, branch) {
-                    if !outcomes.contains(&candidate) {
-                        outcomes.push(candidate);
-                    }
+        for branch in matching {
+            if let Ok(candidate) = restore_value(&parsed, branch) {
+                if !outcomes.contains(&candidate) {
+                    outcomes.push(candidate);
                 }
             }
         }
@@ -512,6 +514,7 @@ mod tests {
             {"type":"integer"}
         ]});
         assert!(restore_value(&json!(5), &schema).is_err());
+        assert!(restore_value(&json!("5"), &schema).is_err());
     }
 
     #[test]
