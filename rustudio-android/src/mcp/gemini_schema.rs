@@ -495,7 +495,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn encoded_freeform_object_union_restores_the_matching_branch() {
         let schema = json!({"anyOf":[
             {"type":"object"},
