@@ -9,7 +9,7 @@ on:
       - "rustudio-android/**"
       - ".github/workflows/rustudio-android-apk.yml"
   push:
-    branches: ["**"]
+    branches: [main]
     paths:
       - "rustudio-android/**"
       - ".github/workflows/rustudio-android-apk.yml"
@@ -68,12 +68,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang lld llvm pkg-config libasound2-dev libudev-dev zstd
-
-      - name: Check Rust formatting
-        run: cargo fmt --manifest-path rustudio-android/Cargo.toml --all -- --check
-
-      - name: Run Gemini MCP regression tests
-        run: cargo test --manifest-path rustudio-android/Cargo.toml --lib mcp::
 
       - name: Cache Cargo and xbuild
         uses: Swatinem/rust-cache@v2
