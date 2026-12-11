@@ -1706,7 +1706,7 @@ impl Editor {
                 }
                 ui.spacing_mut().item_spacing.x = 8.0;
                 ui.spacing_mut().button_padding = egui::vec2(12.0, 6.0);
-                let btn_h = if cfg!(target_os = "android") { 34.0 } else { 26.0 };
+                let btn_h = if cfg!(target_os = "android") { 40.0 } else { 26.0 };
                 let max_btn = if is_maximized {
                     egui::Button::new(RichText::new("⤡ Exit").size(13.0).strong().color(pal.text_on_accent))
                         .fill(pal.accent)
@@ -2346,7 +2346,7 @@ impl Editor {
             };
 
             let bar_panel = egui::Panel::bottom(egui::Id::new(("script_portrait_helper_bar", r)))
-                .exact_size(44.0)
+                .exact_size(48.0)
                 .frame(
                     egui::Frame::new()
                         .fill(pal.bar)
@@ -2360,7 +2360,7 @@ impl Editor {
                         .show(ui, |ui| {
                             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                                 ui.spacing_mut().item_spacing.x = 6.0;
-                                let btn_h = 32.0;
+                                let btn_h = 36.0;
 
                                 // 1. Directional arrows — mutate CCursorRange directly (instant, zero focus race!)
                                 if ui.add(egui::Button::new(RichText::new("◀").size(14.0)).min_size(egui::vec2(36.0, btn_h))).clicked() {
@@ -2656,7 +2656,7 @@ impl Editor {
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
-                        let btn_h = 28.0;
+                        let btn_h = 36.0;
 
                         if ui
                             .add_enabled(
@@ -4068,3 +4068,4 @@ end";
         );
     }
 }
+

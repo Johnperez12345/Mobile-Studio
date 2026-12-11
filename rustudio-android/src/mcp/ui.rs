@@ -841,28 +841,47 @@ impl Editor {
                     });
                 }
                 ClientGuide::Gemini => {
-                    egui::Frame::new()
-                        .fill(alpha_tint(t.warning, 22))
-                        .stroke(Stroke::new(1.0, alpha_tint(t.warning, 110)))
-                        .corner_radius(CornerRadius::same(8))
-                        .inner_margin(Margin::same(14))
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                status_pill(ui, "UNDER MAINTENANCE", alpha_tint(t.warning, 48), t.warning);
-                                ui.label(RichText::new("Gemini connector").strong().color(t.text));
+                    let gemini_url = format!("{}?schema=gemini", perm_url);
+                    ui.label(
+                        RichText::new("Connect Gemini CLI using its Streamable HTTP MCP transport. This endpoint enables Mobile Studio's Gemini-safe tool schema adapter and restores arguments before tool execution.")
+                            .small()
+                            .color(t.text_muted),
+                    );
+                    ui.add_space(8.0);
+
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.label(RichText::new("Gemini MCP endpoint").size(12.5).strong().color(t.text));
+                                ui.label(RichText::new("Use this URL as httpUrl / HTTP transport").small().color(t.text_dim));
                             });
-                            ui.add_space(8.0);
-                            ui.label(
-                                RichText::new("Gemini integration is temporarily disabled while we repair tool discovery and command execution. The connector may appear connected but fail to pass requests to Mobile Studio reliably.")
-                                    .color(t.text),
-                            );
-                            ui.add_space(6.0);
-                            ui.label(
-                                RichText::new("Please use Claude, ChatGPT, Grok, Mistral, or a compatible MCP client for now. Your existing Gemini custom app does not need to be deleted; wait for the next Mobile Studio update before reconnecting.")
-                                    .small()
-                                    .color(t.text_muted),
-                            );
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                copy_button(ui, t, "gemini_url", "Copy Gemini URL", &gemini_url, true);
+                            });
                         });
+                        ui.add_space(5.0);
+                        ui.label(RichText::new(format!("{}?schema=gemini", mask_permanent_url(&self.mcp.settings.relay_url, &self.mcp.settings.connect_code))).monospace().size(11.0).color(t.text).wrap());
+                    });
+
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Gemini CLI settings.json").small().strong().color(t.text));
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(format!(
+                                "{{\n  \"mcpServers\": {{\n    \"mobile-studio\": {{\n      \"httpUrl\": \"{gemini_url}\",\n      \"timeout\": 1200000\n    }}\n  }}\n}}"
+                            ))
+                            .monospace()
+                            .size(10.5)
+                            .color(t.text),
+                        )
+                        .wrap(),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new("Save this in ~/.gemini/settings.json, restart Gemini CLI, then run /mcp list. Keep the URL private: it contains your Mobile Studio Connect Code. Tool writes still follow Mobile Studio's confirmation and permission settings.")
+                            .small()
+                            .color(t.text_muted),
+                    );
                 }
                 ClientGuide::Grok => {
                     ui.label(

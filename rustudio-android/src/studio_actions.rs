@@ -1567,6 +1567,31 @@ impl Editor {
         }
     }
 
+    /// Compact vertical menu used by the Android portrait app bar.
+    /// Keeps every existing menu action reachable without rendering the desktop menu row.
+    pub fn studio_mobile_menu(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        let mut chosen: Option<String> = None;
+        for (title, items) in MENUS {
+            ui.menu_button(*title, |ui| {
+                let max_h = (ctx.content_rect().height() - 64.0).max(140.0);
+                egui::ScrollArea::vertical()
+                    .id_salt(("mobile_menu_scroll", *title))
+                    .max_height(max_h)
+                    .auto_shrink([true, true])
+                    .show(ui, |ui| {
+                        self.menu_items(ui, items, &mut chosen);
+                        if *title == "Plugins" {
+                            self.plugins_menu_toolbars(ui);
+                        }
+                    });
+            });
+        }
+        if let Some(action) = chosen {
+            self.ui_action(&ctx, &action);
+        }
+    }
+
     /// The menus' own accelerators (Ctrl+Shift+V, Alt+A, F11…), as actions.
     pub fn menu_shortcut_actions(&mut self, ctx: &egui::Context) -> Vec<&'static str> {
         let mut out = Vec::new();
