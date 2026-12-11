@@ -1,0 +1,16 @@
+name: Mobile Studio CI Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify GitHub Actions runner
+        run: echo "Mobile Studio GitHub Actions runner is available"
