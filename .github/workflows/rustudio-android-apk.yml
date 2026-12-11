@@ -80,56 +80,52 @@ jobs:
       - name: Install xbuild
         run: cargo install --git https://github.com/rust-mobile/xbuild --rev "$XBUILD_REV" xbuild
 
-      - name: Generate 512x512 Mobile Studio app icon
+      - name: Generate 512x512 black-and-white cube app icon
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m pip install --user pillow
           python3 - <<'PY'
-          import struct, zlib
+          from PIL import Image, ImageDraw
           from pathlib import Path
-          w = h = 512
-          rows = []
-          for y in range(h):
-              row = bytearray([0])
-              for x in range(w):
-                  dx, dy = x - 256, y - 256
-                  r2 = dx*dx + dy*dy
-                  R,G,B,A = 7,22,39,255
-                  if r2 <= 181*181:
-                      R,G,B = 17,43,79
-                  if 176*176 <= r2 <= 181*181:
-                      R,G,B = 39,91,169
-                  # Blue portal mark: top bar, pillars, and lower sill.
-                  left, right = 120, 392
-                  top, bottom = 156, 356
-                  blue = False
-                  if left <= x < left+48 and top <= y < bottom:
-                      blue = True
-                  if right-48 <= x < right and top <= y < bottom:
-                      blue = True
-                  if left <= x < right and top <= y < top+28:
-                      blue = True
-                  if 207 <= x <= 305 and 279 <= y <= 354:
-                      if 207 + (y-279)*0.32 <= x <= 305 - (y-279)*0.32:
-                          blue = True
-                  if blue:
-                      R,G,B = 35,116,255
-                      if top <= y <= top+4:
-                          R,G,B = 121,185,255
-                  row.extend((R,G,B,A))
-              rows.append(bytes(row))
-          raw = b''.join(rows)
-          def chunk(kind, data):
-              body = kind + data
-              return struct.pack('>I', len(data)) + body + struct.pack('>I', zlib.crc32(body) & 0xffffffff)
-          png = (b'\x89PNG\r\n\x1a\n' +
-                 chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) +
-                 chunk(b'IDAT', zlib.compress(raw, 9)) +
-                 chunk(b'IEND', b''))
-          target = Path('rustudio-android/assets/icons/mobile-studio.png')
-          target.write_bytes(png)
-          assert target.stat().st_size > 512
-          print(f'Generated {target}: {w}x{h}, {target.stat().st_size} bytes')
+
+          S = 4
+          im = Image.new("RGBA", (512*S, 512*S), (255, 255, 255, 255))
+          d = ImageDraw.Draw(im)
+
+          def p(points):
+              return [(int(x*S), int(y*S)) for x, y in points]
+
+          # Clean white tile and a centered isometric cube, matching the
+          # black-outline cube identity shown in the Mobile Studio reference.
+          d.rounded_rectangle((12*S, 12*S, 500*S, 500*S), radius=92*S,
+                              fill=(255, 255, 255, 255))
+          top = [(256, 82), (408, 168), (256, 255), (104, 168)]
+          left = [(104, 168), (256, 255), (256, 430), (104, 342)]
+          right = [(256, 255), (408, 168), (408, 342), (256, 430)]
+          d.polygon(p(top), fill=(250, 250, 250, 255))
+          d.polygon(p(left), fill=(239, 239, 239, 255))
+          d.polygon(p(right), fill=(226, 226, 226, 255))
+
+          ink = (18, 20, 23, 255)
+          width = 11*S
+          # Outer silhouette and the three distinct cube faces.
+          for a, b in [
+              ((256,82),(408,168)), ((408,168),(408,342)),
+              ((408,342),(256,430)), ((256,430),(104,342)),
+              ((104,342),(104,168)), ((104,168),(256,82)),
+              ((104,168),(256,255)), ((408,168),(256,255)),
+              ((256,255),(256,430))
+          ]:
+              d.line(p([a,b]), fill=ink, width=width, joint="curve")
+
+          # Small top bevels add the crisp dimensional look without clutter.
+          d.line(p([(256,82),(256,255)]), fill=(70,73,78,255), width=5*S)
+          im = im.resize((512,512), Image.Resampling.LANCZOS)
+          target = Path("rustudio-android/assets/icons/mobile-studio.png")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          im.save(target, format="PNG", optimize=True)
+          print(f"Generated {target}: {im.size[0]}x{im.size[1]}")
           PY
 
       - name: Build release APK
