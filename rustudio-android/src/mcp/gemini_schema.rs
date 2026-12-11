@@ -248,19 +248,47 @@ fn merge_schema_objects(mut left: Map<String, Value>, right: Map<String, Value>)
 pub fn restore_value(value: &Value, original_schema: &Value) -> Result<Value, String> {
     let Some(schema) = original_schema.as_object() else { return Ok(value.clone()) };
 
-    if schema.get("description").and_then(Value::as_str).is_some_and(|d| d.contains(UNION_MARKER)) {
+    // Multi-branch unions are sent to Gemini as JSON-encoded strings.
+    // Detect the original union directly: the marker exists only in the
+    // sanitized Gemini schema, while this function receives the MCP schema.
+    let union_branches: Option<Vec<Value>> = if let Some(types) = schema.get("type").and_then(Value::as_array) {
+        Some(types.iter().filter_map(|kind| {
+            kind.as_str().map(|kind| {
+                let mut branch = schema.clone();
+                branch.insert("type".into(), json!(kind));
+                Value::Object(branch)
+            })
+        }).filter(|branch| branch.get("type").and_then(Value::as_str) != Some("null")).collect())
+    } else {
+        schema.get("anyOf").or_else(|| schema.get("oneOf"))
+            .and_then(Value::as_array).map(|branches| branches.iter()
+                .filter(|branch| branch.get("type").and_then(Value::as_str) != Some("null"))
+                .cloned().collect())
+    };
+    if let Some(branches) = union_branches.filter(|branches| branches.len() > 1) {
         let Value::String(encoded) = value else {
             return Err("Gemini union argument must be a JSON-encoded string".into());
         };
         let parsed: Value = serde_json::from_str(encoded)
             .map_err(|e| format!("Gemini union argument is not valid JSON: {e}"))?;
-        let mut original = schema.clone();
-        if let Some(Value::String(description)) = original.get_mut("description") {
-            *description = description.replace(UNION_MARKER, "");
+        let mut outcomes = Vec::new();
+        for branch in &branches {
+            if matches_type(&parsed, branch) {
+                if let Ok(candidate) = restore_value(&parsed, branch) {
+                    if !outcomes.contains(&candidate) {
+                        outcomes.push(candidate);
+                    }
+                }
+            }
         }
-        return restore_value(&parsed, &Value::Object(original));
+        return match outcomes.len() {
+            1 => Ok(outcomes.remove(0)),
+            0 => Err("decoded Gemini union argument does not match any original branch".into()),
+            _ => Err("decoded Gemini union argument matches multiple original branches".into()),
+        };
     }
 
+    // JSON Schema type arrays with one non-null branch are not string-encoded.
     // JSON Schema type arrays are unions. Restore each compatible branch
     // from the original schema so an object encoded as a string is not confused
     // with a genuine string branch.
@@ -465,15 +493,17 @@ mod tests {
     }
 
     #[test]
-    fn freeform_object_union_with_string_is_rejected_when_ambiguous() {
+    #[test]
+    fn encoded_freeform_object_union_restores_the_matching_branch() {
         let schema = json!({"anyOf":[
             {"type":"object"},
             {"type":"string"}
         ]});
         let value = json!("{\"name\":\"x\"}");
-        assert!(restore_value(&value, &schema).is_err());
+        assert_eq!(restore_value(&value, &schema).unwrap(), json!({"name":"x"}));
+        let encoded_string = json!("\"hello\"");
+        assert_eq!(restore_value(&encoded_string, &schema).unwrap(), json!("hello"));
     }
-
     #[test]
     fn one_of_rejects_values_matching_multiple_branches() {
         let schema = json!({"oneOf":[
