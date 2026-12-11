@@ -1,6 +1,7 @@
 //! Loss-aware adapter from the MCP tool schemas to Gemini function declarations.
 //!
 //! Gemini's function declaration schema supports only a subset of JSON Schema.
+//! CI regression coverage exercises schema cleanup and argument restoration.
 //! This adapter recursively sanitizes tool parameters, converts free-form
 //! objects and multi-branch unions to JSON strings when needed, and restores
 //! their original JSON values before dispatch. It refuses schema intersections
