@@ -4,14 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: ["**"]
-    paths:
-      - "rustudio-android/**"
-      - ".github/workflows/ci-smoke.yml"
-  pull_request:
-    branches: ["**"]
-    paths:
-      - "rustudio-android/**"
-      - ".github/workflows/ci-smoke.yml"
 
 permissions:
   contents: read
