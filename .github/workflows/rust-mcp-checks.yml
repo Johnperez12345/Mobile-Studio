@@ -1,5 +1,7 @@
 name: Mobile Studio Rust MCP Checks
 
+# Keep this workflow mirrored on the default branch so feature branches are checked.
+
 on:
   workflow_dispatch:
   push:
