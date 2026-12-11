@@ -1,4 +1,4 @@
-name: Sync Rustudio Android upstream
+name: Sync Mobile Studio Android upstream
 
 on:
   workflow_dispatch:
@@ -35,18 +35,18 @@ jobs:
 
       - name: Import Rustudio Android source
         run: |
-          mkdir -p rustudio-android
-          rsync -a --delete --exclude='.git' "$RUNNER_TEMP/rustudio-upstream/" rustudio-android/
-          cat > RUSTUDIO-ANDROID-SOURCE.md <<'EOF'
+          mkdir -p mobile-studio
+          rsync -a --delete --exclude='.git' "$RUNNER_TEMP/rustudio-upstream/" mobile-studio/
+          cat > MOBILE-STUDIO-SOURCE.md <<'EOF'
           # Rustudio Android source
 
           The upstream Rustudio Android source is maintained under
-          `rustudio-android/`.
+          `mobile-studio/`.
 
           - Upstream: https://github.com/GoyDevv/Rustudio-Android
-          - Upstream license: GPL-3.0-or-later (see `rustudio-android/LICENSE`)
-          - Android workspace: `rustudio-android/Cargo.toml`
-          - Android app crate: `rustudio-android/crates/rustudio-android`
+          - Upstream license: GPL-3.0-or-later (see `mobile-studio/LICENSE`)
+          - Android workspace: `mobile-studio/Cargo.toml`
+          - Android app crate: `mobile-studio/crates/rustudio-android`
 
           Run this workflow manually from GitHub Actions. Review the upstream
           diff and build before publishing an APK.
@@ -56,7 +56,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rustudio-android RUSTUDIO-ANDROID-SOURCE.md
+          git add mobile-studio MOBILE-STUDIO-SOURCE.md
           if git diff --cached --quiet; then
             echo "Upstream source is already current."
             exit 0
