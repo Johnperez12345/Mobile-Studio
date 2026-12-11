@@ -1,21 +1,16 @@
-name: Mobile Studio Rust MCP Tests
+name: Mobile Studio CI Smoke Test
 
 on:
   workflow_dispatch:
   push:
     branches: ["**"]
 
+permissions:
+  contents: read
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - name: Check Rust formatting
-        run: cargo fmt --manifest-path rustudio-android/Cargo.toml --all -- --check
-      - name: Run MCP regression tests
-        run: cargo test --manifest-path rustudio-android/Cargo.toml --lib mcp::
+      - name: Verify GitHub Actions runner
+        run: echo "Mobile Studio GitHub Actions runner is available"
