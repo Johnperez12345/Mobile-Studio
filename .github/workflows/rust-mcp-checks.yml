@@ -1,0 +1,55 @@
+name: Mobile Studio Rust MCP Checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - "rustudio-android/src/mcp/**"
+      - "rustudio-android/src/theme.rs"
+      - "rustudio-android/crates/rustudio-core/src/rustudio_settings.rs"
+      - "rustudio-android/Cargo.toml"
+      - ".github/workflows/rust-mcp-checks.yml"
+  pull_request:
+    branches: ["**"]
+    paths:
+      - "rustudio-android/src/mcp/**"
+      - "rustudio-android/src/theme.rs"
+      - "rustudio-android/crates/rustudio-core/src/rustudio_settings.rs"
+      - "rustudio-android/Cargo.toml"
+      - ".github/workflows/rust-mcp-checks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-mcp-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-mcp:
+    name: Format and MCP regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libasound2-dev libudev-dev libxkbcommon-dev \
+            libwayland-dev libx11-dev libxrandr-dev libxi-dev \
+            libxcursor-dev libxinerama-dev libgl1-mesa-dev
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path rustudio-android/Cargo.toml --all -- --check
+
+      - name: Run MCP regression tests
+        run: cargo test --manifest-path rustudio-android/Cargo.toml --lib mcp::
