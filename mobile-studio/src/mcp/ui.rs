@@ -874,8 +874,7 @@ impl Editor {
                     ui.label(
                         RichText::new("In Gemini Connected Apps, set the name to \"Gemini OAuth 2.0 settings\" and paste only this MCP server URL. Do not fill in Additional settings. Gemini should discover OAuth automatically and open Mobile Studio's approval page, where you enter your device Connect Code.")
                             .small()
-                            .color(t.text_muted)
-                            .wrap(),
+                            .color(t.text_muted),
                     );
                 }
                 ClientGuide::Grok => {
