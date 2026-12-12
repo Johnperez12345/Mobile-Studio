@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { authenticateClient, clientId, consumeOAuthRecord, getOAuthRecord, issueAccessToken, OAUTH_SCOPE, parseForm, REFRESH_TTL, randomToken, setOAuthRecord, secureEqual, pkceS256, sendOAuthError } from "../../lib/oauth";
+import { authenticateClient, clientId, consumeOAuthRecord, issueAccessToken, OAUTH_SCOPE, parseForm, REFRESH_TTL, randomToken, setOAuthRecord, secureEqual, pkceS256, sendOAuthError } from "../../lib/oauth";
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   res.setHeader("Cache-Control", "no-store");
