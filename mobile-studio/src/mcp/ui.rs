@@ -841,17 +841,17 @@ impl Editor {
                     });
                 }
                 ClientGuide::Gemini => {
-                    let relay_base = self.mcp.settings.relay_url.trim_end_matches('/');
-                    // Gemini uses a single MCP URL; OAuth discovery is handled by the relay.
-                    let gemini_url = format!("{}/api/mcp/oauth?schema=gemini", relay_base);
+                    // Use the same secret-keyed permanent MCP URL as Claude and Grok.
+                    // Gemini's schema compatibility flag is forwarded by the relay to Mobile Studio.
+                    let gemini_url = format!("{}?schema=gemini", perm_url);
                     ui.label(
-                        RichText::new("Gemini OAuth 2.0 settings")
+                        RichText::new("Mobile Studio MCP")
                             .size(13.0)
                             .strong()
                             .color(t.text),
                     );
                     ui.label(
-                        RichText::new("Only the MCP server URL is required. OAuth registration and authorization are handled automatically.")
+                        RichText::new("Paste only the Permanent MCP URL. No OAuth, Client ID, Client Secret, or Additional settings are required.")
                             .small()
                             .color(t.text_muted),
                     );
@@ -861,7 +861,7 @@ impl Editor {
                         ui.horizontal(|ui| {
                             ui.vertical(|ui| {
                                 ui.label(RichText::new("MCP server URL").size(12.5).strong().color(t.text));
-                                ui.label(RichText::new("Gemini OAuth 2.0 • Automatic authentication").small().color(t.text_dim));
+                                ui.label(RichText::new("MCP • Secure connection URL").small().color(t.text_dim));
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 copy_button(ui, t, "gemini_url", "Copy MCP URL", &gemini_url, true);
@@ -873,7 +873,7 @@ impl Editor {
 
                     ui.add_space(8.0);
                     ui.label(
-                        RichText::new("In Gemini Connected Apps, set the name to \"Gemini OAuth 2.0 settings\" and paste only this MCP server URL. Do not fill in Additional settings. Gemini should discover OAuth automatically and open Mobile Studio's approval page, where you enter your device Connect Code.")
+                        RichText::new("In Gemini Connected Apps, name the app \"Mobile Studio\" and paste only this MCP server URL. Do not fill in Additional settings. The URL contains your private Mobile Studio connection code, just like the permanent URLs used by Claude and Grok. Keep it secret.")
                             .small()
                             .color(t.text_muted),
                     );
