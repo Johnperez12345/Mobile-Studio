@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { authenticateClient, clientId, CODE_TTL, deleteOAuthRecord, getOAuthRecord, issueAccessToken, OAUTH_SCOPE, parseForm, REFRESH_TTL, randomToken, setOAuthRecord, secureEqual, pkceS256, sendOAuthError } from "../../lib/oauth";
+import { authenticateClient, clientId, consumeOAuthRecord, getOAuthRecord, issueAccessToken, OAUTH_SCOPE, parseForm, REFRESH_TTL, randomToken, setOAuthRecord, secureEqual, pkceS256, sendOAuthError } from "../../lib/oauth";
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   res.setHeader("Cache-Control", "no-store");
@@ -14,13 +14,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const grant = body.grant_type || "";
   if (grant === "authorization_code") {
     const code = body.code || "";
-    const record = await getOAuthRecord<{ tunnelKey: string; clientId: string; redirectUri: string; challenge: string; challengeMethod: string; scope: string }>(`code:${code}`);
+    const record = await consumeOAuthRecord<{ tunnelKey: string; clientId: string; redirectUri: string; challenge: string; challengeMethod: string; scope: string }>(`code:${code}`);
     if (!record || !code || record.clientId !== clientId() || (body.client_id !== undefined && record.clientId !== body.client_id)) { sendOAuthError(res, 400, "invalid_grant", "Authorization code is invalid or expired."); return; }
     if (!secureEqual(record.redirectUri, body.redirect_uri || "")) { sendOAuthError(res, 400, "invalid_grant", "redirect_uri does not match."); return; }
     if (record.challenge) {
       if (!body.code_verifier || !secureEqual(pkceS256(body.code_verifier), record.challenge)) { sendOAuthError(res, 400, "invalid_grant", "PKCE verification failed."); return; }
     }
-    await deleteOAuthRecord(`code:${code}`);
     const accessToken = await issueAccessToken(record.tunnelKey, record.clientId);
     const refreshToken = randomToken(48);
     await setOAuthRecord(`refresh:${refreshToken}`, { tunnelKey: record.tunnelKey, clientId: record.clientId }, REFRESH_TTL);
@@ -29,9 +28,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
   if (grant === "refresh_token") {
     const oldToken = body.refresh_token || "";
-    const record = await getOAuthRecord<{ tunnelKey: string; clientId: string }>(`refresh:${oldToken}`);
+    const record = await consumeOAuthRecord<{ tunnelKey: string; clientId: string }>(`refresh:${oldToken}`);
     if (!record || !oldToken || record.clientId !== clientId()) { sendOAuthError(res, 400, "invalid_grant", "Refresh token is invalid or expired."); return; }
-    await deleteOAuthRecord(`refresh:${oldToken}`);
     const accessToken = await issueAccessToken(record.tunnelKey, record.clientId);
     const refreshToken = randomToken(48);
     await setOAuthRecord(`refresh:${refreshToken}`, record, REFRESH_TTL);
