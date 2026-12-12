@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://mobile-studio-mcp-git-fix-gemin-1ee1e2-johnperez12345s-projects.vercel.app"
+          BASE="https://mobile-studio-lmeb4kiuc-johnperez12345s-projects.vercel.app"
 
           AUTH_META="$(curl --retry 5 --retry-delay 5 --retry-connrefused -fsS "$BASE/.well-known/oauth-authorization-server")"
           echo "$AUTH_META" | jq -e '
