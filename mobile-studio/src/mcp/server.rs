@@ -455,7 +455,7 @@ fn instructions(info: &J, gemini: bool) -> String {
          drafts to commit (team_create_commit_drafts), then team_create_wait. Tool groups the person turned off fail with a \
          message saying so. For Mobile Studio animations, ALWAYS use anim_inspect_rig -> anim_create -> anim_playback with local joint Euler angles (rot_deg) + optional local offset (pos), never world-space CFrames via create_instance. session_info lists the other Mobile Studio windows.{}",
         info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0),
-        if gemini { " When the user asks whether Mobile Studio is connected, call session_info first and report its actual result. Use the available core MCP tools for Roblox Studio tasks; do not merely echo the user question." } else { "" }
+        if gemini { " When the user asks whether Mobile Studio is connected, call session_info first and report its actual result. Use the available Mobile Studio MCP tools for Roblox Studio tasks, including animation, plugins, scripting, project editing, testing, and collaboration; do not merely echo the user question." } else { "" }
     )
 }
 
