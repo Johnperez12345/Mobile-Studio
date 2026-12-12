@@ -254,6 +254,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn gemini_gets_only_the_focused_core_toolset() {
+        let list = list_gemini().expect("Gemini schemas should sanitize");
+        assert_eq!(list.len(), TOOLS.len());
+        assert!(list.len() < 60, "Gemini should not receive the full extension catalog");
+        assert!(list.iter().any(|tool| tool["name"] == "session_info"));
+        assert!(list.iter().any(|tool| tool["name"] == "get_tree"));
+        assert!(!list.iter().any(|tool| tool["name"] == "anim_create"));
+        assert!(is_gemini_tool("session_info"));
+        assert!(!is_gemini_tool("anim_create"));
+    }
+
+    #[test]
     fn every_schema_parses_and_names_are_unique() {
         let list = list();
         let total = all_tools().count();
