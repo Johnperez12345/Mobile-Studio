@@ -106,8 +106,8 @@ fn mask_permanent_url(relay_url: &str, connect_code: &str) -> String {
     )
 }
 
-/// Gemini uses the same permanent, connect-code MCP URL format as the
-/// other Mobile Studio clients, with Gemini's schema compatibility flag.
+//// Gemini uses the same private permanent MCP URL format as Claude and Grok,
+/// with Gemini's schema compatibility flag.
 fn gemini_mcp_url(relay_url: &str, connect_code: &str) -> String {
     format!(
         "{}/api/mcp/{}?schema=gemini",
@@ -851,9 +851,8 @@ impl Editor {
                     });
                 }
                 ClientGuide::Gemini => {
-                    // Gemini requires standard OAuth for authenticated custom MCP apps.
-                    // Use DCR so the user only pastes this permanent MCP URL; no manual
-                    // Client ID, Client Secret, or Additional settings are required.
+                    // Match Claude/Grok: one permanent private URL with the Connect Code
+                    // in the path and Gemini's schema compatibility query. No OAuth setup.
                     let gemini_url = gemini_mcp_url(&self.mcp.settings.relay_url, &self.mcp.settings.connect_code);
                     ui.label(
                         RichText::new("Mobile Studio MCP")
@@ -884,7 +883,7 @@ impl Editor {
 
                     ui.add_space(8.0);
                     ui.label(
-                        RichText::new("In Gemini Connected Apps, name the app \"Mobile Studio\" and paste only this MCP server URL. Leave Additional settings empty. Gemini will open Mobile Studio's secure authorization page; enter your Connect Code there and approve access. The URL itself is permanent and does not expose your Connect Code.")
+                        RichText::new("In Gemini Connected Apps, name the app \"Mobile Studio\" and paste this private Permanent MCP URL. Leave Additional settings empty; do not enter OAuth credentials. The URL already contains your Connect Code, just like the Claude and Grok links. Keep it private.")
                             .small()
                             .color(t.text_muted),
                     );
@@ -1617,7 +1616,7 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn gemini_url_is_stable_oauth_mcp_endpoint() {
+    fn gemini_url_matches_private_permanent_mcp_format() {
         assert_eq!(
             gemini_mcp_url("https://mobile-studio-mcp.vercel.app/", "test_connect_code"),
             "https://mobile-studio-mcp.vercel.app/api/mcp/test_connect_code?schema=gemini"
