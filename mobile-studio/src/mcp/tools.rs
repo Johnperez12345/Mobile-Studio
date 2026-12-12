@@ -179,10 +179,17 @@ pub fn find(name: &str) -> Option<&'static ToolDef> {
     all_tools().find(|t| t.name == name)
 }
 
-/// Gemini-compatible declarations. Every input schema is normalized from
-/// the same ToolDef used by the ordinary MCP list.
+/// Gemini gets a focused editor toolset instead of the entire 562-action
+/// extension catalog. The core set covers inspection, scripting, editing,
+/// project sync, play testing, and place management. Other MCP clients retain
+/// the complete catalog.
+pub fn is_gemini_tool(name: &str) -> bool {
+    TOOLS.iter().any(|tool| tool.name == name)
+}
+
+/// Gemini-compatible declarations from the focused core toolset.
 pub fn list_gemini() -> Result<Vec<J>, String> {
-    let mut listed = list();
+    let mut listed = list_from(TOOLS.iter());
     for tool in &mut listed {
         let original = tool.get("inputSchema").cloned().unwrap_or_else(|| json!({"type":"object","properties":{}}));
         let mut clean = super::gemini_schema::sanitize_schema(&original)?;
@@ -218,8 +225,11 @@ pub fn restore_gemini_args(name: &str, args: J) -> Result<J, String> {
 
 /// The `tools/list` entries.
 pub fn list() -> Vec<J> {
-    all_tools()
-        .map(|t| {
+    list_from(all_tools())
+}
+
+fn list_from<'a>(tools: impl Iterator<Item = &'a ToolDef>) -> Vec<J> {
+    tools.map(|t| {
             let props: J = serde_json::from_str(&t.props.replace("PATH", PATH)).expect("tool schema JSON");
             let mut schema = json!({ "type": "object", "properties": props });
             if !t.required.is_empty() {
