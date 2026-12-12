@@ -73,7 +73,7 @@ The OAuth client secret must never be committed to Git or embedded in the Androi
 
 Gemini connector settings:
 
-- Server URL: `https://<your-domain>/api/mcp/oauth`
+- Server URL: `https://<your-domain>/api/mcp/oauth?schema=gemini`
 - Client ID: value of `MOBILE_STUDIO_OAUTH_CLIENT_ID`
 - Client Secret: value of `MOBILE_STUDIO_OAUTH_CLIENT_SECRET`
 - Authorization URL: `https://<your-domain>/api/oauth/authorize`
