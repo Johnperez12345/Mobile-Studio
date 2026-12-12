@@ -842,6 +842,7 @@ impl Editor {
                 }
                 ClientGuide::Gemini => {
                     let relay_base = self.mcp.settings.relay_url.trim_end_matches('/');
+                    // Gemini uses a single MCP URL; OAuth discovery is handled by the relay.
                     let gemini_url = format!("{}/api/mcp/oauth?schema=gemini", relay_base);
                     ui.label(
                         RichText::new("Gemini OAuth 2.0 settings")
