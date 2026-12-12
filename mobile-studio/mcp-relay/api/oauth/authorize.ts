@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { baseUrl, clientId, CODE_TTL, OAUTH_SCOPE, parseForm, randomToken, setOAuthRecord, validateOwnerKey, allowedRedirect, pkceS256, getOAuthClient } from "../../lib/oauth";
+import { baseUrl, CODE_TTL, OAUTH_SCOPE, parseForm, randomToken, setOAuthRecord, validateOwnerKey, allowedRedirect, pkceS256, getOAuthClient } from "../../lib/oauth";
 
 function esc(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
