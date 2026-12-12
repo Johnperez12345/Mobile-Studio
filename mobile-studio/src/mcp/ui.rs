@@ -106,10 +106,14 @@ fn mask_permanent_url(relay_url: &str, connect_code: &str) -> String {
     )
 }
 
-/// Gemini Connected Apps uses the relay's OAuth/DCR endpoint. The user only
-/// pastes this stable MCP URL; Gemini discovers/registers OAuth automatically.
-fn gemini_mcp_url(relay_url: &str) -> String {
-    format!("{}/api/mcp/oauth?schema=gemini", normalize_relay_url(relay_url))
+/// Gemini uses the same permanent, connect-code MCP URL format as the
+/// other Mobile Studio clients, with Gemini's schema compatibility flag.
+fn gemini_mcp_url(relay_url: &str, connect_code: &str) -> String {
+    format!(
+        "{}/api/mcp/{}?schema=gemini",
+        normalize_relay_url(relay_url).trim_end_matches('/'),
+        connect_code
+    )
 }
 
 fn card_frame(t: &ThemePalette) -> egui::Frame {
@@ -850,7 +854,7 @@ impl Editor {
                     // Gemini requires standard OAuth for authenticated custom MCP apps.
                     // Use DCR so the user only pastes this permanent MCP URL; no manual
                     // Client ID, Client Secret, or Additional settings are required.
-                    let gemini_url = gemini_mcp_url(&self.mcp.settings.relay_url);
+                    let gemini_url = gemini_mcp_url(&self.mcp.settings.relay_url, &self.mcp.settings.connect_code);
                     ui.label(
                         RichText::new("Mobile Studio MCP")
                             .size(13.0)
@@ -858,7 +862,7 @@ impl Editor {
                             .color(t.text),
                     );
                     ui.label(
-                        RichText::new("Paste only this Permanent MCP URL. Gemini handles OAuth automatically; no manual Client ID, Client Secret, or Additional settings are required.")
+                        RichText::new("Paste this Permanent MCP URL into Gemini. It uses the same private Connect Code URL format as the other AI clients. Keep it secret.")
                             .small()
                             .color(t.text_muted),
                     );
@@ -1615,8 +1619,8 @@ mod tests {
     #[test]
     fn gemini_url_is_stable_oauth_mcp_endpoint() {
         assert_eq!(
-            gemini_mcp_url("https://mobile-studio-mcp.vercel.app/"),
-            "https://mobile-studio-mcp.vercel.app/api/mcp/oauth?schema=gemini"
+            gemini_mcp_url("https://mobile-studio-mcp.vercel.app/", "test_connect_code"),
+            "https://mobile-studio-mcp.vercel.app/api/mcp/test_connect_code?schema=gemini"
         );
     }
 
