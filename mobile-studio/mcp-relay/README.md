@@ -54,33 +54,24 @@ Push your repository containing the `mcp-relay/` folder to GitHub (public or pri
 
 ## Gemini Connected Apps OAuth 2.0
 
-The Gemini Connected Apps endpoint uses a confidential OAuth 2.0 authorization-code flow. It does **not** expose the device Connect Code in the MCP URL.
+The Gemini Connected Apps endpoint supports OAuth 2.0 Dynamic Client Registration (RFC 7591), so Gemini can register its own client automatically. Users only need to paste the MCP URL; no manual Client ID, Client Secret, Authorization URL, or Token URL is required in Gemini's Additional settings.
 
-Configure these Vercel environment variables for Production and Preview:
-
-- `MOBILE_STUDIO_OAUTH_CLIENT_ID`: public OAuth client identifier.
-- `MOBILE_STUDIO_OAUTH_CLIENT_SECRET`: confidential client secret (Sensitive).
-
-The OAuth client secret must never be committed to Git or embedded in the Android APK. The relay exposes:
+The relay exposes:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| `POST` | `/api/oauth/register` | Dynamic OAuth client registration with validated Google redirect URIs. |
 | `GET/POST` | `/api/oauth/authorize` | Consent page; user enters the Mobile Studio Connect Code and approves access. |
 | `POST` | `/api/oauth/token` | Authorization-code exchange and refresh-token rotation. |
-| `GET` | `/.well-known/oauth-authorization-server` | OAuth authorization-server metadata. |
+| `GET` | `/.well-known/oauth-authorization-server` | OAuth metadata, including the dynamic registration endpoint. |
 | `GET` | `/.well-known/oauth-protected-resource` | MCP protected-resource metadata. |
 | `POST/GET/DELETE` | `/api/mcp/oauth` | OAuth-protected Streamable HTTP MCP endpoint. |
 
-Gemini connector settings:
+Gemini Connected Apps server URL:
 
-- Server URL: `https://<your-domain>/api/mcp/oauth?schema=gemini`
-- Client ID: value of `MOBILE_STUDIO_OAUTH_CLIENT_ID`
-- Client Secret: value of `MOBILE_STUDIO_OAUTH_CLIENT_SECRET`
-- Authorization URL: `https://<your-domain>/api/oauth/authorize`
-- Token URL: `https://<your-domain>/api/oauth/token`
-- Scope: `mcp:tools`
-- Token endpoint auth: HTTP Basic or client-secret post
-- Refresh tokens are issued and rotated; access tokens expire after one hour and refresh tokens rotate with a 180-day maximum lifetime.
+- `https://<your-domain>/api/mcp/oauth?schema=gemini`
+
+Dynamic clients are stored in the relay's TTL-backed store. Confidential clients use generated client secrets; public clients are accepted only with PKCE S256. Authorization redirects are restricted to Google's HTTPS OAuth redirect hosts. Access tokens expire after one hour and refresh tokens rotate with a 180-day maximum lifetime.
 
 The authorization page only accepts Google's HTTPS OAuth redirect hosts and requires a valid, online Mobile Studio Connect Code plus explicit user approval. The MCP relay terminates the OAuth bearer token and forwards only the device's own tunnel credential upstream.
 
