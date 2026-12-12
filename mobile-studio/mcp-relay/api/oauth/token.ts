@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { authenticateClient, getOAuthClient, consumeOAuthRecord, issueAccessToken, OAUTH_SCOPE, parseForm, REFRESH_TTL, randomToken, setOAuthRecord, secureEqual, pkceS256, sendOAuthError } from "../../lib/oauth";
+import { authenticateClient, getOAuthClient, consumeOAuthRecord, getOAuthRecord, issueAccessToken, OAUTH_SCOPE, parseForm, REFRESH_TTL, randomToken, setOAuthRecord, secureEqual, pkceS256, sendOAuthError } from "../../lib/oauth";
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   res.setHeader("Cache-Control", "no-store");
@@ -28,12 +28,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
   if (grant === "refresh_token") {
     const oldToken = body.refresh_token || "";
-    const record = await consumeOAuthRecord<{ tunnelKey: string; clientId: string }>(`refresh:${oldToken}`);
+    const record = await getOAuthRecord<{ tunnelKey: string; clientId: string }>(`refresh:${oldToken}`);
     if (!record || !oldToken || !(await getOAuthClient(record.clientId))) { sendOAuthError(res, 400, "invalid_grant", "Refresh token is invalid or expired."); return; }
     const accessToken = await issueAccessToken(record.tunnelKey, record.clientId);
-    const refreshToken = randomToken(48);
-    await setOAuthRecord(`refresh:${refreshToken}`, record, REFRESH_TTL);
-    res.status(200).json({ access_token: accessToken, token_type: "Bearer", expires_in: 3600, refresh_token: refreshToken, scope: OAUTH_SCOPE });
+    // Persistent linking: keep the same refresh token and extend its lifetime.
+    await setOAuthRecord(`refresh:${oldToken}`, record, REFRESH_TTL);
+    res.status(200).json({ access_token: accessToken, token_type: "Bearer", expires_in: 3600, refresh_token: oldToken, scope: OAUTH_SCOPE });
     return;
   }
   sendOAuthError(res, 400, "unsupported_grant_type", "Supported grants: authorization_code and refresh_token.");
