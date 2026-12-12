@@ -179,17 +179,17 @@ pub fn find(name: &str) -> Option<&'static ToolDef> {
     all_tools().find(|t| t.name == name)
 }
 
-/// Gemini gets a focused editor toolset instead of the entire 562-action
-/// extension catalog. The core set covers inspection, scripting, editing,
-/// project sync, play testing, and place management. Other MCP clients retain
-/// the complete catalog.
+/// Gemini may invoke every action exposed by the Mobile Studio MCP catalog,
+/// including animation, plugins, project editing, testing, and collaboration.
 pub fn is_gemini_tool(name: &str) -> bool {
-    TOOLS.iter().any(|tool| tool.name == name)
+    find(name).is_some()
 }
 
-/// Gemini-compatible declarations from the focused core toolset.
+/// Gemini-compatible declarations for the complete Mobile Studio MCP catalog.
+/// The same schema sanitizer is applied to every tool so Gemini can discover
+/// and invoke the full feature set just like the other MCP clients.
 pub fn list_gemini() -> Result<Vec<J>, String> {
-    let mut listed = list_from(TOOLS.iter());
+    let mut listed = list();
     for tool in &mut listed {
         let original = tool.get("inputSchema").cloned().unwrap_or_else(|| json!({"type":"object","properties":{}}));
         let mut clean = super::gemini_schema::sanitize_schema(&original)?;
@@ -254,15 +254,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gemini_gets_only_the_focused_core_toolset() {
+    fn gemini_gets_the_complete_mobile_studio_tool_catalog() {
         let list = list_gemini().expect("Gemini schemas should sanitize");
-        assert_eq!(list.len(), TOOLS.len());
-        assert!(list.len() < 60, "Gemini should not receive the full extension catalog");
+        let total = all_tools().count();
+        assert_eq!(list.len(), total);
+        assert!(list.len() >= 500, "Gemini should receive the complete catalog, got {}", list.len());
         assert!(list.iter().any(|tool| tool["name"] == "session_info"));
         assert!(list.iter().any(|tool| tool["name"] == "get_tree"));
-        assert!(!list.iter().any(|tool| tool["name"] == "anim_create"));
+        assert!(list.iter().any(|tool| tool["name"] == "anim_create"));
         assert!(is_gemini_tool("session_info"));
-        assert!(!is_gemini_tool("anim_create"));
+        assert!(is_gemini_tool("anim_create"));
     }
 
     #[test]
