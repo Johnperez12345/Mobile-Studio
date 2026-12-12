@@ -841,9 +841,12 @@ impl Editor {
                     });
                 }
                 ClientGuide::Gemini => {
-                    let gemini_url = format!("{}?schema=gemini", perm_url);
+                    let relay_base = self.mcp.settings.relay_url.trim_end_matches('/');
+                    let gemini_url = format!("{}/api/mcp/oauth", relay_base);
+                    let gemini_authorize_url = format!("{}/api/oauth/authorize", relay_base);
+                    let gemini_token_url = format!("{}/api/oauth/token", relay_base);
                     ui.label(
-                        RichText::new("Connect Gemini CLI using its Streamable HTTP MCP transport. This endpoint enables Mobile Studio's Gemini-safe tool schema adapter and restores arguments before tool execution.")
+                        RichText::new("Connect Gemini using OAuth 2.0. Add the MCP server URL in Gemini Connected Apps, then enter the Client ID, Client Secret, Authorization URL and Token URL shown in the setup instructions.")
                             .small()
                             .color(t.text_muted),
                     );
@@ -853,7 +856,7 @@ impl Editor {
                         ui.horizontal(|ui| {
                             ui.vertical(|ui| {
                                 ui.label(RichText::new("Gemini MCP endpoint").size(12.5).strong().color(t.text));
-                                ui.label(RichText::new("Use this URL as httpUrl / HTTP transport").small().color(t.text_dim));
+                                ui.label(RichText::new("Gemini Connected Apps • Streamable HTTP + OAuth").small().color(t.text_dim));
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 copy_button(ui, t, "gemini_url", "Copy Gemini URL", &gemini_url, true);
@@ -861,6 +864,31 @@ impl Editor {
                         });
                         ui.add_space(5.0);
                         ui.label(RichText::new(format!("{}?schema=gemini", mask_permanent_url(&self.mcp.settings.relay_url, &self.mcp.settings.connect_code))).monospace().size(11.0).color(t.text));
+                    });
+
+                    ui.add_space(8.0);
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.label(RichText::new("Gemini OAuth 2.0 settings").size(12.5).strong().color(t.text));
+                        ui.add_space(6.0);
+                        let rows = [
+                            ("Client ID", "mobile-studio-gemini"),
+                            ("Authorization URL", gemini_authorize_url.as_str()),
+                            ("Token URL", gemini_token_url.as_str()),
+                            ("Scope", "mcp:tools"),
+                        ];
+                        for (label, value) in rows {
+                            ui.horizontal(|ui| {
+                                ui.vertical(|ui| {
+                                    ui.label(RichText::new(label).small().strong().color(t.text));
+                                    ui.label(RichText::new(value).monospace().size(10.5).color(t.text_muted));
+                                });
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    copy_button(ui, t, label, "Copy", value, false);
+                                });
+                            });
+                            ui.add_space(5.0);
+                        }
+                        ui.label(RichText::new("Client Secret is confidential. Get it from the Mobile Studio release/setup instructions; it is not embedded in the APK.").small().color(t.text_dim));
                     });
 
                     ui.add_space(8.0);
