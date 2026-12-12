@@ -21,6 +21,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   if (!registeredClient || (registeredClient.redirect_uris.length > 0 && !registeredClient.redirect_uris.includes(redirectUri))) return fail(res, "OAuth client is not registered or redirect_uri is not allowed.");
   if (responseType !== "code" || !allowedRedirect(redirectUri) || !state || state.length > 1024) return fail(res, "Invalid OAuth authorization request.");
   if (scope.split(/\s+/).some(s => s !== OAUTH_SCOPE)) return fail(res, "Unsupported OAuth scope.");
+  if (registeredClient.token_endpoint_auth_method === "none" && !challenge) return fail(res, "PKCE S256 is required for public OAuth clients.");
   if (challenge && (challengeMethod !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(challenge))) return fail(res, "Only S256 PKCE challenges are supported.");
   if (req.method === "GET") {
     const hidden = (k: string, v: string) => `<input type="hidden" name="${k}" value="${esc(v)}">`;
