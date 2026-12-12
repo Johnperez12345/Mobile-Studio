@@ -99,7 +99,7 @@ export default async function handler(
   let tunnelKey = "";
   if (isOAuthEndpoint) {
     const authHeader = getHeaderValue(req.headers.authorization) || "";
-    const bearer = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+    const bearer = authHeader.match(/^Bearer\s+(.+)$/i)?.[1] || "";
     const access = await resolveAccessToken(bearer);
     if (!access) {
       const metadataUrl = `${baseUrl(req)}/.well-known/oauth-protected-resource`;
