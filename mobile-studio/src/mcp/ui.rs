@@ -860,7 +860,7 @@ impl Editor {
                             });
                         });
                         ui.add_space(5.0);
-                        ui.label(RichText::new(format!("{}?schema=gemini", mask_permanent_url(&self.mcp.settings.relay_url, &self.mcp.settings.connect_code))).monospace().size(11.0).color(t.text).wrap());
+                        ui.label(RichText::new(format!("{}?schema=gemini", mask_permanent_url(&self.mcp.settings.relay_url, &self.mcp.settings.connect_code))).monospace().size(11.0).color(t.text));
                     });
 
                     ui.add_space(8.0);
