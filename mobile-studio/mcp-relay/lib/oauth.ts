@@ -3,7 +3,7 @@ import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { deleteOAuthRecord, getOAuthRecord, getTunnel, setOAuthRecord, validateKey } from "./store";
 
 export const ACCESS_TTL = 3600;
-export const REFRESH_TTL = 60 * 60 * 24 * 30;
+export const REFRESH_TTL = 60 * 60 * 24 * 180;
 export const CODE_TTL = 300;
 export const OAUTH_SCOPE = "mcp:tools";
 
