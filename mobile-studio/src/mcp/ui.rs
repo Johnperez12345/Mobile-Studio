@@ -864,15 +864,21 @@ impl Editor {
                     });
 
                     ui.add_space(8.0);
-                    ui.label(RichText::new("Gemini CLI settings.json").small().strong().color(t.text));
+                    let gemini_settings = format!(
+                        "{{\n  \"mcpServers\": {{\n    \"mobile-studio\": {{\n      \"httpUrl\": \"{gemini_url}\",\n      \"timeout\": 1200000\n    }}\n  }}\n}}"
+                    );
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Gemini CLI settings.json").small().strong().color(t.text));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            copy_button(ui, t, "gemini_settings_json", "Copy JSON", &gemini_settings, true);
+                        });
+                    });
                     ui.add(
                         egui::Label::new(
-                            RichText::new(format!(
-                                "{{\n  \"mcpServers\": {{\n    \"mobile-studio\": {{\n      \"httpUrl\": \"{gemini_url}\",\n      \"timeout\": 1200000\n    }}\n  }}\n}}"
-                            ))
-                            .monospace()
-                            .size(10.5)
-                            .color(t.text),
+                            RichText::new(gemini_settings)
+                                .monospace()
+                                .size(10.5)
+                                .color(t.text),
                         )
                         .wrap(),
                     );
