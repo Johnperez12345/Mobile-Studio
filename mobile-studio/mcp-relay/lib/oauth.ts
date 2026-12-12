@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
-import { deleteOAuthRecord, getOAuthRecord, getTunnel, setOAuthRecord, validateKey } from "./store";
+import { consumeOAuthRecord, deleteOAuthRecord, getOAuthRecord, getTunnel, setOAuthRecord, validateKey } from "./store";
 
 export const ACCESS_TTL = 3600;
 export const REFRESH_TTL = 60 * 60 * 24 * 180;
