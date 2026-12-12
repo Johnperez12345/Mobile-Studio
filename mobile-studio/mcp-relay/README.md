@@ -52,6 +52,16 @@ Push your repository containing the `mcp-relay/` folder to GitHub (public or pri
 - **SSRF protection:** `tunnelUrl` must be `https://`, contain no embedded credentials, and cannot target `localhost`, `.local`, `.internal`, or private/link-local/reserved IPv4 & IPv6 ranges.
 - **Offline handling:** Unregistered or expired keys return HTTP `503` with a clear message instructing the user to toggle MCP ON in Mobile Studio.
 
+## Gemini MCP (no OAuth setup)
+
+Gemini uses the same secret-keyed permanent Streamable HTTP MCP URL as Claude and Grok. The app appends `?schema=gemini` so Mobile Studio returns Gemini-compatible tool schemas and restores Gemini arguments before dispatch.
+
+Users only paste this URL into Gemini Connected Apps:
+
+- `https://<your-domain>/api/mcp/<your-connect-code>?schema=gemini`
+
+No OAuth login, Client ID, Client Secret, Authorization URL, Token URL, or Additional settings are required. The unguessable Connect Code is embedded in the URL path, so the URL itself is a credential. Treat it like a password and regenerate it in Mobile Studio if it is exposed.
+
 ## Local Typecheck
 
 ```bash

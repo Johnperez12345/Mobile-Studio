@@ -179,10 +179,57 @@ pub fn find(name: &str) -> Option<&'static ToolDef> {
     all_tools().find(|t| t.name == name)
 }
 
+/// Gemini gets a focused editor toolset instead of the entire 562-action
+/// extension catalog. The core set covers inspection, scripting, editing,
+/// project sync, play testing, and place management. Other MCP clients retain
+/// the complete catalog.
+pub fn is_gemini_tool(name: &str) -> bool {
+    TOOLS.iter().any(|tool| tool.name == name)
+}
+
+/// Gemini-compatible declarations from the focused core toolset.
+pub fn list_gemini() -> Result<Vec<J>, String> {
+    let mut listed = list_from(TOOLS.iter());
+    for tool in &mut listed {
+        let original = tool.get("inputSchema").cloned().unwrap_or_else(|| json!({"type":"object","properties":{}}));
+        let mut clean = super::gemini_schema::sanitize_schema(&original)?;
+        let props = clean.get_mut("properties").and_then(J::as_object_mut);
+        if let Some(props) = props {
+            if props.is_empty() {
+                props.insert("__mobile_studio_no_args".into(), json!({
+                    "type":"string",
+                    "description":"Internal compatibility placeholder. Do not provide a value."
+                }));
+                let desc = tool.get("description").and_then(J::as_str).unwrap_or("").to_owned();
+                tool["description"] = json!(format!("{desc} This tool takes no arguments; ignore the internal placeholder property."));
+            }
+        }
+        tool["inputSchema"] = clean;
+    }
+    Ok(listed)
+}
+
+/// Restores the exact JSON value shape expected by the original MCP tool.
+pub fn restore_gemini_args(name: &str, args: J) -> Result<J, String> {
+    let Some(def) = find(name) else { return Ok(args) };
+    let props: J = serde_json::from_str(&def.props.replace("PATH", PATH))
+        .map_err(|e| format!("could not rebuild original schema for {name}: {e}"))?;
+    let mut original = json!({"type":"object","properties":props});
+    if !def.required.is_empty() {
+        original["required"] = json!(def.required);
+    }
+    let mut restored = super::gemini_schema::restore_value(&args, &original)?;
+    super::gemini_schema::strip_no_args_placeholder(&mut restored);
+    Ok(restored)
+}
+
 /// The `tools/list` entries.
 pub fn list() -> Vec<J> {
-    all_tools()
-        .map(|t| {
+    list_from(all_tools())
+}
+
+fn list_from<'a>(tools: impl Iterator<Item = &'a ToolDef>) -> Vec<J> {
+    tools.map(|t| {
             let props: J = serde_json::from_str(&t.props.replace("PATH", PATH)).expect("tool schema JSON");
             let mut schema = json!({ "type": "object", "properties": props });
             if !t.required.is_empty() {
@@ -205,6 +252,18 @@ pub fn list() -> Vec<J> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gemini_gets_only_the_focused_core_toolset() {
+        let list = list_gemini().expect("Gemini schemas should sanitize");
+        assert_eq!(list.len(), TOOLS.len());
+        assert!(list.len() < 60, "Gemini should not receive the full extension catalog");
+        assert!(list.iter().any(|tool| tool["name"] == "session_info"));
+        assert!(list.iter().any(|tool| tool["name"] == "get_tree"));
+        assert!(!list.iter().any(|tool| tool["name"] == "anim_create"));
+        assert!(is_gemini_tool("session_info"));
+        assert!(!is_gemini_tool("anim_create"));
+    }
 
     #[test]
     fn every_schema_parses_and_names_are_unique() {
