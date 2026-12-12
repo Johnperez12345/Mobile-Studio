@@ -844,7 +844,13 @@ impl Editor {
                     let relay_base = self.mcp.settings.relay_url.trim_end_matches('/');
                     let gemini_url = format!("{}/api/mcp/oauth?schema=gemini", relay_base);
                     ui.label(
-                        RichText::new("Connect Gemini using one MCP URL. Mobile Studio supports OAuth Dynamic Client Registration, so Gemini can configure authentication automatically without manual Additional settings.")
+                        RichText::new("Gemini OAuth 2.0 settings")
+                            .size(13.0)
+                            .strong()
+                            .color(t.text),
+                    );
+                    ui.label(
+                        RichText::new("Only the MCP server URL is required. OAuth registration and authorization are handled automatically.")
                             .small()
                             .color(t.text_muted),
                     );
@@ -853,11 +859,11 @@ impl Editor {
                     sub_box_frame(t).show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.vertical(|ui| {
-                                ui.label(RichText::new("Gemini MCP endpoint").size(12.5).strong().color(t.text));
-                                ui.label(RichText::new("Gemini Connected Apps • Streamable HTTP + OAuth").small().color(t.text_dim));
+                                ui.label(RichText::new("MCP server URL").size(12.5).strong().color(t.text));
+                                ui.label(RichText::new("Gemini OAuth 2.0 • Automatic authentication").small().color(t.text_dim));
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                copy_button(ui, t, "gemini_url", "Copy Gemini URL", &gemini_url, true);
+                                copy_button(ui, t, "gemini_url", "Copy MCP URL", &gemini_url, true);
                             });
                         });
                         ui.add_space(5.0);
@@ -865,32 +871,11 @@ impl Editor {
                     });
 
                     ui.add_space(8.0);
-                    ui.label(RichText::new("Paste the URL above into Gemini Connected Apps. Mobile Studio now supports automatic OAuth client registration, so you do not need to open Additional settings or enter a Client ID or Client Secret. Gemini will open a Mobile Studio authorization page where you enter your device Connect Code and approve access.").small().color(t.text_muted).wrap());
-                    
-                    ui.add_space(8.0);
-                    let gemini_settings = format!(
-                        "{{\n  \"mcpServers\": {{\n    \"mobile-studio\": {{\n      \"httpUrl\": \"{gemini_url}\",\n      \"timeout\": 1200000\n    }}\n  }}\n}}"
-                    );
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Gemini CLI settings.json").small().strong().color(t.text));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            copy_button(ui, t, "gemini_settings_json", "Copy JSON", &gemini_settings, true);
-                        });
-                    });
-                    ui.add(
-                        egui::Label::new(
-                            RichText::new(gemini_settings)
-                                .monospace()
-                                .size(10.5)
-                                .color(t.text),
-                        )
-                        .wrap(),
-                    );
-                    ui.add_space(6.0);
                     ui.label(
-                        RichText::new("Save this in ~/.gemini/settings.json, restart Gemini CLI, then run /mcp list. Keep the URL private: it contains your Mobile Studio Connect Code. Tool writes still follow Mobile Studio's confirmation and permission settings.")
+                        RichText::new("In Gemini Connected Apps, set the name to \"Gemini OAuth 2.0 settings\" and paste only this MCP server URL. Do not fill in Additional settings. Gemini should discover OAuth automatically and open Mobile Studio's approval page, where you enter your device Connect Code.")
                             .small()
-                            .color(t.text_muted),
+                            .color(t.text_muted)
+                            .wrap(),
                     );
                 }
                 ClientGuide::Grok => {
