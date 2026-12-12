@@ -80,7 +80,7 @@ Gemini connector settings:
 - Token URL: `https://<your-domain>/api/oauth/token`
 - Scope: `mcp:tools`
 - Token endpoint auth: HTTP Basic or client-secret post
-- Refresh tokens are issued and rotated; access tokens expire after one hour.
+- Refresh tokens are issued and rotated; access tokens expire after one hour and refresh tokens rotate with a 180-day maximum lifetime.
 
 The authorization page only accepts Google's HTTPS OAuth redirect hosts and requires a valid, online Mobile Studio Connect Code plus explicit user approval. The MCP relay terminates the OAuth bearer token and forwards only the device's own tunnel credential upstream.
 
