@@ -106,6 +106,12 @@ fn mask_permanent_url(relay_url: &str, connect_code: &str) -> String {
     )
 }
 
+/// Gemini Connected Apps uses the relay's OAuth/DCR endpoint. The user only
+/// pastes this stable MCP URL; Gemini discovers/registers OAuth automatically.
+fn gemini_mcp_url(relay_url: &str) -> String {
+    format!("{}/api/mcp/oauth?schema=gemini", normalize_relay_url(relay_url))
+}
+
 fn card_frame(t: &ThemePalette) -> egui::Frame {
     egui::Frame::new()
         .fill(t.card)
@@ -841,9 +847,10 @@ impl Editor {
                     });
                 }
                 ClientGuide::Gemini => {
-                    // Use the same secret-keyed permanent MCP URL as Claude and Grok.
-                    // Gemini's schema compatibility flag is forwarded by the relay to Mobile Studio.
-                    let gemini_url = format!("{}?schema=gemini", perm_url);
+                    // Gemini requires standard OAuth for authenticated custom MCP apps.
+                    // Use DCR so the user only pastes this permanent MCP URL; no manual
+                    // Client ID, Client Secret, or Additional settings are required.
+                    let gemini_url = gemini_mcp_url(&self.mcp.settings.relay_url);
                     ui.label(
                         RichText::new("Mobile Studio MCP")
                             .size(13.0)
@@ -851,7 +858,7 @@ impl Editor {
                             .color(t.text),
                     );
                     ui.label(
-                        RichText::new("Paste only the Permanent MCP URL. No OAuth, Client ID, Client Secret, or Additional settings are required.")
+                        RichText::new("Paste only this Permanent MCP URL. Gemini handles OAuth automatically; no manual Client ID, Client Secret, or Additional settings are required.")
                             .small()
                             .color(t.text_muted),
                     );
@@ -873,7 +880,7 @@ impl Editor {
 
                     ui.add_space(8.0);
                     ui.label(
-                        RichText::new("In Gemini Connected Apps, name the app \"Mobile Studio\" and paste only this MCP server URL. Do not fill in Additional settings. The URL contains your private Mobile Studio connection code, just like the permanent URLs used by Claude and Grok. Keep it secret.")
+                        RichText::new("In Gemini Connected Apps, name the app \"Mobile Studio\" and paste only this MCP server URL. Leave Additional settings empty. Gemini will open Mobile Studio's secure authorization page; enter your Connect Code there and approve access. The URL itself is permanent and does not expose your Connect Code.")
                             .small()
                             .color(t.text_muted),
                     );
@@ -1605,6 +1612,14 @@ impl Editor {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn gemini_url_is_stable_oauth_mcp_endpoint() {
+        assert_eq!(
+            gemini_mcp_url("https://mobile-studio-mcp.vercel.app/"),
+            "https://mobile-studio-mcp.vercel.app/api/mcp/oauth?schema=gemini"
+        );
+    }
+
     #[test]
     fn connector_url_ends_with_the_token() {
         assert_eq!(super::connector_url("https://x.loca.lt/mcp", "abc"), "https://x.loca.lt/mcp/abc");
