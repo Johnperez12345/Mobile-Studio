@@ -1,0 +1,66 @@
+name: Gemini OAuth smoke test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile-studio/mcp-relay/**"
+      - ".github/workflows/gemini-oauth-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oauth-discovery-and-registration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify OAuth metadata and MCP challenge
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://mobile-studio-mcp-git-fix-gemin-1ee1e2-johnperez12345s-projects.vercel.app"
+
+          AUTH_META="$(curl --retry 5 --retry-delay 5 --retry-connrefused -fsS "$BASE/.well-known/oauth-authorization-server")"
+          echo "$AUTH_META" | jq -e '
+            (.authorization_endpoint | type == "string") and
+            (.token_endpoint | type == "string") and
+            (.registration_endpoint | type == "string") and
+            (.response_types_supported | index("code") != null) and
+            (.grant_types_supported | index("authorization_code") != null) and
+            (.code_challenge_methods_supported | index("S256") != null)
+          ' >/dev/null
+
+          RESOURCE_META="$(curl --retry 5 --retry-delay 5 --retry-connrefused -fsS "$BASE/.well-known/oauth-protected-resource")"
+          echo "$RESOURCE_META" | jq -e --arg expected "$BASE/api/mcp/oauth" '
+            .resource == $expected and
+            (.authorization_servers | index($expected | sub("/api/mcp/oauth$"; "")) != null) and
+            (.bearer_methods_supported | index("header") != null)
+          ' >/dev/null
+
+          STATUS="$(curl -sS -o /tmp/mcp-body.json -D /tmp/mcp-headers.txt -w '%{http_code}' \
+            -X POST "$BASE/api/mcp/oauth?schema=gemini" \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"gemini-oauth-smoke-test","version":"1.0.0"}}}')"
+          test "$STATUS" = "401"
+          grep -qi '^www-authenticate: Bearer resource_metadata=' /tmp/mcp-headers.txt
+
+          for METHOD in none client_secret_basic client_secret_post; do
+            BODY="$(jq -nc --arg method "$METHOD" '{
+              client_name:"Mobile Studio Gemini OAuth smoke test",
+              redirect_uris:["https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-ci"],
+              grant_types:["authorization_code","refresh_token"],
+              response_types:["code"],
+              token_endpoint_auth_method:$method
+            }')"
+            RESULT="$(curl --retry 5 --retry-delay 5 --retry-connrefused -fsS \
+              -X POST "$BASE/api/oauth/register" -H 'Content-Type: application/json' --data "$BODY")"
+            echo "$RESULT" | jq -e --arg method "$METHOD" '
+              (.client_id | type == "string" and length > 0) and
+              .token_endpoint_auth_method == $method and
+              (.redirect_uris | index("https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-ci") != null)
+            ' >/dev/null
+          done
+
+          echo "Gemini OAuth discovery, Bearer challenge, and DCR registration passed."
