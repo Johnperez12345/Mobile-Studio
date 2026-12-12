@@ -71,4 +71,4 @@ export async function validateOwnerKey(raw: string): Promise<string | null> {
   const tunnel = await getTunnel(check.key);
   return tunnel ? check.key : null;
 }
-export { deleteOAuthRecord, getOAuthRecord, getTunnel, setOAuthRecord };
+export { consumeOAuthRecord, deleteOAuthRecord, getOAuthRecord, getTunnel, setOAuthRecord };
