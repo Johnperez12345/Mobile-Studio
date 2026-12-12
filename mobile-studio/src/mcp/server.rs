@@ -12,7 +12,7 @@
 //! ([`Job`]) and the connection's thread waits for the answer; the editor
 //! runs them between frames (src/mcp/exec.rs).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -87,6 +87,9 @@ impl Shared {
     pub fn connected(&self) -> Vec<ClientInfo> {
         let mut v: Vec<ClientInfo> = self.clients.values().filter(|c| c.last_seen.elapsed() < CLIENT_IDLE).cloned().collect();
         v.sort_by_key(|c| std::cmp::Reverse(c.last_seen));
+        // Reconnects can create multiple transport sessions for one app.
+        let mut seen = HashSet::new();
+        v.retain(|client| seen.insert(client.name.to_ascii_lowercase()));
         v
     }
 }
@@ -404,7 +407,7 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
                 "protocolVersion": version,
                 "capabilities": { "tools": { "listChanged": false } },
                 "serverInfo": { "name": "mobile-studio", "title": "Mobile Studio", "version": env!("CARGO_PKG_VERSION") },
-                "instructions": instructions(info),
+                "instructions": instructions(info, gemini),
             }));
             r.initialized = Some(client);
             r
@@ -423,8 +426,8 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
             let Some(name) = params.get("name").and_then(|n| n.as_str()) else {
                 return err(-32602, "tools/call needs a name".into());
             };
-            if super::tools::find(name).is_none() {
-                return err(-32602, format!("Unknown tool: {name}"));
+            if (gemini && !super::tools::is_gemini_tool(name)) || super::tools::find(name).is_none() {
+                return err(-32602, format!("Unknown or unavailable Gemini core tool: {name}"));
             }
             let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
             let args = if gemini {
@@ -442,7 +445,7 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
     }
 }
 
-fn instructions(info: &J) -> String {
+fn instructions(info: &J, gemini: bool) -> String {
     let place = info.get("title").and_then(|t| t.as_str()).unwrap_or("?");
     format!(
         "This is one open Mobile Studio window (pid {}, \"{place}\"): a native Roblox Studio. Tools act on it live: \
@@ -450,8 +453,9 @@ fn instructions(info: &J) -> String {
          screenshots, and a live Team Create session when one is open. Paths are GetFullName paths (\"Workspace.Map.Door\"). \
          Writes are undoable (undo). On a live Team Create place, writes reach every collaborator and script edits become \
          drafts to commit (team_create_commit_drafts), then team_create_wait. Tool groups the person turned off fail with a \
-         message saying so. For Mobile Studio animations, ALWAYS use anim_inspect_rig -> anim_create -> anim_playback with local joint Euler angles (rot_deg) + optional local offset (pos), never world-space CFrames via create_instance. session_info lists the other Mobile Studio windows.",
-        info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0)
+         message saying so. For Mobile Studio animations, ALWAYS use anim_inspect_rig -> anim_create -> anim_playback with local joint Euler angles (rot_deg) + optional local offset (pos), never world-space CFrames via create_instance. session_info lists the other Mobile Studio windows.{}",
+        info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0),
+        if gemini { " When the user asks whether Mobile Studio is connected, call session_info first and report its actual result. Use the available core MCP tools for Roblox Studio tasks; do not merely echo the user question." } else { "" }
     )
 }
 
