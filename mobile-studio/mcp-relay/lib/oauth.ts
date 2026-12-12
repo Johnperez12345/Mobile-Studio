@@ -53,7 +53,9 @@ export async function authenticateClient(req: VercelRequest, body: Record<string
     } catch { return false; }
   }
   const client = await getOAuthClient(id);
-  return Boolean(client && client.client_secret && secret && secureEqual(secret, client.client_secret));
+  if (!client) return false;
+  if (client.token_endpoint_auth_method === "none") return Boolean(body.client_id === id && !auth);
+  return Boolean(client.client_secret && secret && secureEqual(secret, client.client_secret));
 }
 export function allowedRedirect(uri: string): boolean {
   try {
