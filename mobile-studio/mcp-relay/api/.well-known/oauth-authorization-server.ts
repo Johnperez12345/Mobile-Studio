@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { baseUrl, clientId } from "../../lib/oauth";
+import { baseUrl } from "../../lib/oauth";
 export default function handler(req: VercelRequest, res: VercelResponse): void {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "public, max-age=300");
@@ -12,7 +12,6 @@ export default function handler(req: VercelRequest, res: VercelResponse): void {
     grant_types_supported: ["authorization_code", "refresh_token"],
     token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
     code_challenge_methods_supported: ["S256"],
-    scopes_supported: ["mcp:tools"],
-    ...(clientId() ? { client_id: clientId() } : {})
+    scopes_supported: ["mcp:tools"]
   });
 }
