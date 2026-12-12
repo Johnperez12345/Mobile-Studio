@@ -403,7 +403,7 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
             let mut r = ok(json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": { "listChanged": false } },
-                "serverInfo": { "name": "rustudio", "title": "RuStudio", "version": env!("CARGO_PKG_VERSION") },
+                "serverInfo": { "name": "mobile-studio", "title": "Mobile Studio", "version": env!("CARGO_PKG_VERSION") },
                 "instructions": instructions(info),
             }));
             r.initialized = Some(client);
@@ -445,12 +445,12 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
 fn instructions(info: &J) -> String {
     let place = info.get("title").and_then(|t| t.as_str()).unwrap_or("?");
     format!(
-        "This is one open RuStudio window (pid {}, \"{place}\"): a native Roblox Studio. Tools act on it live: \
+        "This is one open Mobile Studio window (pid {}, \"{place}\"): a native Roblox Studio. Tools act on it live: \
          the Explorer tree, properties, scripts and Luau in the edit DataModel, Play / Run and their DataModels, Output, \
          screenshots, and a live Team Create session when one is open. Paths are GetFullName paths (\"Workspace.Map.Door\"). \
          Writes are undoable (undo). On a live Team Create place, writes reach every collaborator and script edits become \
          drafts to commit (team_create_commit_drafts), then team_create_wait. Tool groups the person turned off fail with a \
-         message saying so. For RuANIMATOR animations, ALWAYS use anim_inspect_rig -> anim_create -> anim_playback with local joint Euler angles (rot_deg) + optional local offset (pos), never world-space CFrames via create_instance. session_info lists the other rustudio windows.",
+         message saying so. For Mobile Studio animations, ALWAYS use anim_inspect_rig -> anim_create -> anim_playback with local joint Euler angles (rot_deg) + optional local offset (pos), never world-space CFrames via create_instance. session_info lists the other Mobile Studio windows.",
         info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0)
     )
 }
@@ -473,7 +473,8 @@ mod tests {
         let r = rpc(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-03-26", "clientInfo": { "name": "claude-code", "version": "2.0" } } }));
         let res = r.response.unwrap();
         assert_eq!(res["result"]["protocolVersion"], "2025-03-26");
-        assert_eq!(res["result"]["serverInfo"]["name"], "rustudio");
+        assert_eq!(res["result"]["serverInfo"]["name"], "mobile-studio");
+        assert_eq!(res["result"]["serverInfo"]["title"], "Mobile Studio");
         assert_eq!(r.initialized.as_deref(), Some("claude-code 2.0"));
         // An unknown version gets the newest.
         let r = rpc(json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize", "params": { "protocolVersion": "1999-01-01" } }));
