@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { baseUrl, clientId, CODE_TTL, OAUTH_SCOPE, parseForm, randomToken, setOAuthRecord, validateOwnerKey, allowedRedirect, pkceS256 } from "../../lib/oauth";
+import { baseUrl, clientId, CODE_TTL, OAUTH_SCOPE, parseForm, randomToken, setOAuthRecord, validateOwnerKey, allowedRedirect, pkceS256, getOAuthClient } from "../../lib/oauth";
 
 function esc(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -17,7 +17,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const scope = String(q.scope || OAUTH_SCOPE);
   const challenge = String(q.code_challenge || "");
   const challengeMethod = String(q.code_challenge_method || "");
-  if (!clientId() || id !== clientId()) return fail(res, "OAuth client is not configured or client_id is invalid.");
+  const registeredClient = await getOAuthClient(id);
+  if (!registeredClient || (registeredClient.redirect_uris.length > 0 && !registeredClient.redirect_uris.includes(redirectUri))) return fail(res, "OAuth client is not registered or redirect_uri is not allowed.");
   if (responseType !== "code" || !allowedRedirect(redirectUri) || !state || state.length > 1024) return fail(res, "Invalid OAuth authorization request.");
   if (scope.split(/\s+/).some(s => s !== OAUTH_SCOPE)) return fail(res, "Unsupported OAuth scope.");
   if (challenge && (challengeMethod !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(challenge))) return fail(res, "Only S256 PKCE challenges are supported.");
