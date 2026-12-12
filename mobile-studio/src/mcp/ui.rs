@@ -842,7 +842,7 @@ impl Editor {
                 }
                 ClientGuide::Gemini => {
                     let relay_base = self.mcp.settings.relay_url.trim_end_matches('/');
-                    let gemini_url = format!("{}/api/mcp/oauth", relay_base);
+                    let gemini_url = format!("{}/api/mcp/oauth?schema=gemini", relay_base);
                     let gemini_authorize_url = format!("{}/api/oauth/authorize", relay_base);
                     let gemini_token_url = format!("{}/api/oauth/token", relay_base);
                     ui.label(
