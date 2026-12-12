@@ -7,6 +7,7 @@ export const REFRESH_TTL = 60 * 60 * 24 * 180;
 export const CODE_TTL = 300;
 export const CLIENT_TTL = 60 * 60 * 24 * 365;
 export const OAUTH_SCOPE = "mcp:tools";
+// OAuth metadata is served via explicit rewrites in vercel.json.
 
 export function baseUrl(req: VercelRequest): string {
   const proto = (Array.isArray(req.headers["x-forwarded-proto"]) ? req.headers["x-forwarded-proto"][0] : req.headers["x-forwarded-proto"]) || "https";
