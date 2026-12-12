@@ -264,6 +264,19 @@ export async function getOAuthRecord<T = any>(key: string): Promise<T | null> {
   return entry.value;
 }
 
+export async function consumeOAuthRecord<T = any>(key: string): Promise<T | null> {
+  if (isUsingUpstash()) {
+    const raw = await upstashCommand<string | null>(["GETDEL", `rustudio:oauth:${key}`]);
+    if (!raw) return null;
+    try { return JSON.parse(raw) as T; } catch { return null; }
+  }
+  const entry = oauthMemoryStore.get(key) as { value: T; expiresAt: number } | undefined;
+  if (!entry) return null;
+  oauthMemoryStore.delete(key);
+  if (Date.now() > entry.expiresAt) return null;
+  return entry.value;
+}
+
 export async function deleteOAuthRecord(key: string): Promise<void> {
   if (isUsingUpstash()) {
     await upstashCommand(["DEL", `rustudio:oauth:${key}`]);
