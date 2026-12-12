@@ -52,6 +52,38 @@ Push your repository containing the `mcp-relay/` folder to GitHub (public or pri
 - **SSRF protection:** `tunnelUrl` must be `https://`, contain no embedded credentials, and cannot target `localhost`, `.local`, `.internal`, or private/link-local/reserved IPv4 & IPv6 ranges.
 - **Offline handling:** Unregistered or expired keys return HTTP `503` with a clear message instructing the user to toggle MCP ON in Mobile Studio.
 
+## Gemini Connected Apps OAuth 2.0
+
+The Gemini Connected Apps endpoint uses a confidential OAuth 2.0 authorization-code flow. It does **not** expose the device Connect Code in the MCP URL.
+
+Configure these Vercel environment variables for Production and Preview:
+
+- `MOBILE_STUDIO_OAUTH_CLIENT_ID`: public OAuth client identifier.
+- `MOBILE_STUDIO_OAUTH_CLIENT_SECRET`: confidential client secret (Sensitive).
+
+The OAuth client secret must never be committed to Git or embedded in the Android APK. The relay exposes:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET/POST` | `/api/oauth/authorize` | Consent page; user enters the Mobile Studio Connect Code and approves access. |
+| `POST` | `/api/oauth/token` | Authorization-code exchange and refresh-token rotation. |
+| `GET` | `/.well-known/oauth-authorization-server` | OAuth authorization-server metadata. |
+| `GET` | `/.well-known/oauth-protected-resource` | MCP protected-resource metadata. |
+| `POST/GET/DELETE` | `/api/mcp/oauth` | OAuth-protected Streamable HTTP MCP endpoint. |
+
+Gemini connector settings:
+
+- Server URL: `https://<your-domain>/api/mcp/oauth`
+- Client ID: value of `MOBILE_STUDIO_OAUTH_CLIENT_ID`
+- Client Secret: value of `MOBILE_STUDIO_OAUTH_CLIENT_SECRET`
+- Authorization URL: `https://<your-domain>/api/oauth/authorize`
+- Token URL: `https://<your-domain>/api/oauth/token`
+- Scope: `mcp:tools`
+- Token endpoint auth: HTTP Basic or client-secret post
+- Refresh tokens are issued and rotated; access tokens expire after one hour.
+
+The authorization page only accepts Google's HTTPS OAuth redirect hosts and requires a valid, online Mobile Studio Connect Code plus explicit user approval. The MCP relay terminates the OAuth bearer token and forwards only the device's own tunnel credential upstream.
+
 ## Local Typecheck
 
 ```bash
