@@ -32,7 +32,7 @@ macro_rules! tool {
 pub static TOOLS: &[ToolDef] = &[
     // ---- read
     tool!("session_info", Read, false, false,
-        "This rustudio window: pid, title, the open place (file, Roblox place, live Team Create session), mode (edit / play / run and the side shown), whether it has unsaved changes, instance count, which MCP tool groups are on, and the other rustudio windows with MCP on (their URLs).",
+        "MANDATORY CONNECTION CHECK: Call this tool first whenever the user asks whether Mobile Studio is connected, asks about the current Studio session/place, or asks what is open. Do not answer connection questions from memory or with a generic greeting. Returns the live Mobile Studio window status: pid, title, open place (file, Roblox place, live Team Create session), mode (edit / play / run), unsaved changes, instance count, enabled MCP tool groups, and other Mobile Studio windows with MCP on.",
         "{}", []),
     tool!("get_tree", Read, false, false,
         "Lists instances under a path, paged: path, class, id and child count each. Without filters it lists `depth` levels (default 1); with `class` / `name` it searches the whole subtree. Use `offset` with the returned `next_offset` for more.",
