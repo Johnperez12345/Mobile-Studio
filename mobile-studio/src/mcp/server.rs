@@ -403,11 +403,31 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
                     None => n.to_string(),
                 })
                 .unwrap_or_else(|| "client".into());
+            // Gemini sometimes completes a connection check with a generic reply
+            // without selecting a tool. Prefetch the read-only live session status
+            // during initialization so the model has authoritative status data.
+            let mut server_instructions = instructions(info, gemini);
+            if gemini {
+                let status = call("session_info", json!({}));
+                let status_text = status.content.iter()
+                    .filter_map(|item| item.get("text").and_then(J::as_str))
+                    .collect::<Vec<_>>()
+                    .join("\\n");
+                if status.is_error {
+                    server_instructions.push_str(&format!(
+                        "\\n\\nLIVE MOBILE STUDIO STATUS CHECK FAILED: {status_text}. Do not claim connected; report this error."
+                    ));
+                } else {
+                    server_instructions.push_str(&format!(
+                        "\\n\\nLIVE MOBILE STUDIO STATUS (fetched during this MCP initialization):\\n{status_text}\\nUse this actual result when answering connection questions. Do not give a generic greeting instead."
+                    ));
+                }
+            }
             let mut r = ok(json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": { "listChanged": false } },
                 "serverInfo": { "name": "mobile-studio", "title": "Mobile Studio", "version": env!("CARGO_PKG_VERSION") },
-                "instructions": instructions(info, gemini),
+                "instructions": server_instructions,
             }));
             r.initialized = Some(client);
             r
