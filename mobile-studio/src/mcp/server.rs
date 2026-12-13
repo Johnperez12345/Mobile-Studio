@@ -12,7 +12,7 @@
 //! ([`Job`]) and the connection's thread waits for the answer; the editor
 //! runs them between frames (src/mcp/exec.rs).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -87,6 +87,9 @@ impl Shared {
     pub fn connected(&self) -> Vec<ClientInfo> {
         let mut v: Vec<ClientInfo> = self.clients.values().filter(|c| c.last_seen.elapsed() < CLIENT_IDLE).cloned().collect();
         v.sort_by_key(|c| std::cmp::Reverse(c.last_seen));
+        // Reconnects can create multiple transport sessions for one app.
+        let mut seen = HashSet::new();
+        v.retain(|client| seen.insert(client.name.to_ascii_lowercase()));
         v
     }
 }
@@ -328,7 +331,9 @@ fn handle(req: &Request, out: &mut TcpStream, tx: &Sender<Job>, shared: &Arc<Mut
                 .unwrap_or_else(|| "client".into());
             let info = shared.lock().unwrap().info.clone();
             let mut call = |tool: &str, args: J| call_editor(tx, shared, tool, args, &client);
-            let reply = handle_message(&msg, &info, &mut call);
+            let forced_gemini = req.path.split_once('?').map(|(_, query)| query.split('&').any(|part| matches!(part, "schema=gemini" | "compat=gemini"))).unwrap_or(false);
+            let gemini = forced_gemini || client.to_ascii_lowercase().contains("gemini");
+            let reply = handle_message(&msg, &info, gemini, &mut call);
             let mut headers = vec![
                 ("Content-Type", "application/json".to_string()),
                 ("Access-Control-Expose-Headers", "Mcp-Session-Id".to_string()),
@@ -373,7 +378,7 @@ pub struct Reply {
 
 /// One JSON-RPC message: initialize, ping, tools/list, tools/call (through
 /// `call`), notifications.
-pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolResult) -> Reply {
+pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str, J) -> ToolResult) -> Reply {
     let id = msg.get("id").cloned();
     let method = msg.get("method").and_then(|m| m.as_str()).unwrap_or("");
     let ok = |result: J| Reply { response: Some(json!({ "jsonrpc": "2.0", "id": id.clone(), "result": result })), initialized: None };
@@ -398,25 +403,99 @@ pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolRe
                     None => n.to_string(),
                 })
                 .unwrap_or_else(|| "client".into());
+            // Gemini sometimes completes a connection check with a generic reply
+            // without selecting a tool. Prefetch the read-only live session status
+            // during initialization so the model has authoritative status data.
+            let mut server_instructions = instructions(info, gemini);
+            if gemini {
+                let status = call("session_info", json!({}));
+                let status_text = status.content.iter()
+                    .filter_map(|item| item.get("text").and_then(J::as_str))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                if status.is_error {
+                    server_instructions.push_str(&format!(
+                        "\n\nLIVE MOBILE STUDIO STATUS CHECK FAILED: {status_text}. Do not claim connected; report this error."
+                    ));
+                } else {
+                    server_instructions.push_str(&format!(
+                        "\n\nLIVE MOBILE STUDIO STATUS (fetched during this MCP initialization):\n{status_text}\nUse this actual result when answering connection questions. Do not give a generic greeting instead."
+                    ));
+                }
+            }
             let mut r = ok(json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": { "listChanged": false } },
-                "serverInfo": { "name": "rustudio", "title": "RuStudio", "version": env!("CARGO_PKG_VERSION") },
-                "instructions": instructions(info),
+                "serverInfo": { "name": "mobile-studio", "title": "Mobile Studio", "version": env!("CARGO_PKG_VERSION") },
+                "instructions": server_instructions,
             }));
             r.initialized = Some(client);
             r
         }
         "ping" => ok(json!({})),
-        "tools/list" => ok(json!({ "tools": super::tools::list() })),
+        "tools/list" => {
+            let tools = if gemini {
+                match super::tools::list_gemini() {
+                    Ok(tools) => tools,
+                    Err(e) => return err(-32603, format!("Gemini schema conversion failed safely: {e}")),
+                }
+            } else { super::tools::list() };
+            ok(json!({ "tools": tools }))
+        },
         "tools/call" => {
             let Some(name) = params.get("name").and_then(|n| n.as_str()) else {
                 return err(-32602, "tools/call needs a name".into());
             };
-            if super::tools::find(name).is_none() {
-                return err(-32602, format!("Unknown tool: {name}"));
-            }
             let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+
+            // Gemini gets a compact declaration set. Specialist tools are
+            // discovered on demand, then dispatched through this wrapper.
+            if gemini && name == "mobile_studio_search_tools" {
+                let Some(query) = args.get("query").and_then(J::as_str) else {
+                    return err(-32602, "mobile_studio_search_tools requires a query string".into());
+                };
+                let limit = args.get("limit").and_then(J::as_u64).unwrap_or(8) as usize;
+                let found = match super::tools::search_gemini_tools(query, limit) {
+                    Ok(found) => found,
+                    Err(e) => return err(-32603, format!("Mobile Studio tool search failed: {e}")),
+                };
+                let text = serde_json::to_string_pretty(&found).unwrap_or_else(|_| "[]".into());
+                return ok(json!({
+                    "content": [{ "type": "text", "text": text }],
+                    "isError": false
+                }));
+            }
+
+            if gemini && name == "mobile_studio_call_tool" {
+                let Some(tool_name) = args.get("tool_name").and_then(J::as_str) else {
+                    return err(-32602, "mobile_studio_call_tool requires tool_name".into());
+                };
+                let Some(encoded_args) = args.get("arguments_json").and_then(J::as_str) else {
+                    return err(-32602, "mobile_studio_call_tool requires arguments_json as a JSON object string".into());
+                };
+                let decoded: J = match serde_json::from_str::<J>(encoded_args) {
+                    Ok(value) if value.is_object() => value,
+                    Ok(_) => return err(-32602, "arguments_json must decode to a JSON object".into()),
+                    Err(e) => return err(-32602, format!("arguments_json is invalid JSON: {e}")),
+                };
+                if super::tools::is_gemini_tool(tool_name) || super::tools::find(tool_name).is_none() {
+                    return err(-32602, format!("Unknown Mobile Studio catalog tool: {tool_name}"));
+                }
+                // The search result contains the original MCP schema as text,
+                // so this JSON object is already in the target tool's native shape.
+                let result = call(tool_name, decoded);
+                return ok(json!({ "content": result.content, "isError": result.is_error }));
+            }
+
+            if (gemini && !super::tools::is_gemini_tool(name)) || super::tools::find(name).is_none() {
+                return err(-32602, format!("Unknown or unavailable Gemini tool: {name}"));
+            }
+            let args = if gemini {
+                match super::tools::restore_gemini_args(name, args) {
+                    Ok(args) => args,
+                    Err(e) => return err(-32602, format!("Could not restore Gemini arguments for {name}: {e}")),
+                }
+            } else { args };
             let r = call(name, args);
             ok(json!({ "content": r.content, "isError": r.is_error }))
         }
@@ -426,16 +505,17 @@ pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolRe
     }
 }
 
-fn instructions(info: &J) -> String {
+fn instructions(info: &J, gemini: bool) -> String {
     let place = info.get("title").and_then(|t| t.as_str()).unwrap_or("?");
     format!(
-        "This is one open RuStudio window (pid {}, \"{place}\"): a native Roblox Studio. Tools act on it live: \
+        "This is one open Mobile Studio window (pid {}, \"{place}\"): a native Roblox Studio. Tools act on it live: \
          the Explorer tree, properties, scripts and Luau in the edit DataModel, Play / Run and their DataModels, Output, \
          screenshots, and a live Team Create session when one is open. Paths are GetFullName paths (\"Workspace.Map.Door\"). \
          Writes are undoable (undo). On a live Team Create place, writes reach every collaborator and script edits become \
          drafts to commit (team_create_commit_drafts), then team_create_wait. Tool groups the person turned off fail with a \
-         message saying so. For RuANIMATOR animations, ALWAYS use anim_inspect_rig -> anim_create -> anim_playback with local joint Euler angles (rot_deg) + optional local offset (pos), never world-space CFrames via create_instance. session_info lists the other rustudio windows.",
-        info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0)
+         message saying so. For Mobile Studio animations, ALWAYS use anim_inspect_rig -> anim_create -> anim_playback with local joint Euler angles (rot_deg) + optional local offset (pos), never world-space CFrames via create_instance. session_info lists the other Mobile Studio windows.{}",
+        info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0),
+        if gemini { " CRITICAL GEMINI TOOL POLICY: You are connected to a live Mobile Studio MCP server. For EVERY request about the current Mobile Studio window, Roblox place, Workspace, Explorer, scripts, Parts, Models, animations, plugins, testing, or project editing, you MUST use MCP tools before answering. For connection questions call session_info immediately and report its returned status and window title. The direct tool list is intentionally compact. For any specialist feature or tool not directly listed, FIRST call mobile_studio_search_tools with the user's goal, inspect the returned exact tool name and inputSchema, then call mobile_studio_call_tool with that tool_name and arguments_json encoded as a JSON object string. You may repeat search for additional tools as needed. This search/call bridge exposes the complete 500+ Mobile Studio catalog, including animation, plugin, UI, asset, scripting, testing, and collaboration features. Do not answer with a generic greeting or ask what the user wants when a tool can perform the requested inspection/action. If a tool call fails, report its exact error; never pretend it succeeded." } else { "" }
     )
 }
 
@@ -449,7 +529,7 @@ mod tests {
             calls.push((tool.to_string(), args.clone()));
             ToolResult::text(format!("{tool} {args}"))
         };
-        handle_message(&msg, &json!({ "pid": 1, "title": "Place1" }), &mut call)
+        handle_message(&msg, &json!({ "pid": 1, "title": "Place1" }), false, &mut call)
     }
 
     #[test]
@@ -457,7 +537,8 @@ mod tests {
         let r = rpc(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-03-26", "clientInfo": { "name": "claude-code", "version": "2.0" } } }));
         let res = r.response.unwrap();
         assert_eq!(res["result"]["protocolVersion"], "2025-03-26");
-        assert_eq!(res["result"]["serverInfo"]["name"], "rustudio");
+        assert_eq!(res["result"]["serverInfo"]["name"], "mobile-studio");
+        assert_eq!(res["result"]["serverInfo"]["title"], "Mobile Studio");
         assert_eq!(r.initialized.as_deref(), Some("claude-code 2.0"));
         // An unknown version gets the newest.
         let r = rpc(json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize", "params": { "protocolVersion": "1999-01-01" } }));
@@ -474,6 +555,76 @@ mod tests {
         assert_eq!(bad["error"]["code"], -32602);
         let unknown = rpc(json!({ "jsonrpc": "2.0", "id": 5, "method": "sampling/whatever" })).response.unwrap();
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn gemini_can_search_and_dispatch_specialist_tools() {
+        let mut calls = Vec::new();
+        let mut call = |tool: &str, args: J| {
+            calls.push((tool.to_string(), args.clone()));
+            ToolResult::text(format!("executed {tool} with {args}"));
+        };
+        let search = handle_message(
+            &json!({
+                "jsonrpc":"2.0","id":2,"method":"tools/call",
+                "params":{"name":"mobile_studio_search_tools","arguments":{"query":"animation publish","limit":8}}
+            }),
+            &json!({"pid":1,"title":"Baseplate"}),
+            true,
+            &mut call,
+        );
+        let search_text = search.response.unwrap()["result"]["content"][0]["text"]
+            .as_str().unwrap().to_string();
+        assert!(search_text.contains("anim_publish_to_roblox"));
+
+        let dispatched = handle_message(
+            &json!({
+                "jsonrpc":"2.0","id":3,"method":"tools/call",
+                "params":{"name":"mobile_studio_call_tool","arguments":{
+                    "tool_name":"anim_publish_to_roblox",
+                    "arguments_json":"{}"
+                }}
+            }),
+            &json!({"pid":1,"title":"Baseplate"}),
+            true,
+            &mut call,
+        );
+        assert!(dispatched.response.unwrap()["result"]["content"][0]["text"]
+            .as_str().unwrap().contains("executed anim_publish_to_roblox"));
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, "anim_publish_to_roblox");
+        assert_eq!(calls[0].1, json!({}));
+    }
+
+    #[test]
+    fn gemini_initialize_prefetches_live_session_status() {
+        let mut calls = Vec::new();
+        let mut call = |tool: &str, args: J| {
+            calls.push((tool.to_string(), args));
+            ToolResult::text(r#"{"connected":true,"title":"Baseplate - Mobile Studio"}"#)
+        };
+        let reply = handle_message(
+            &json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-03-26",
+                    "clientInfo": { "name": "Gemini" }
+                }
+            }),
+            &json!({ "pid": 42, "title": "Baseplate - Mobile Studio" }),
+            true,
+            &mut call,
+        );
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, "session_info");
+        assert_eq!(calls[0].1, json!({}));
+        let instructions = reply.response.unwrap()["result"]["instructions"]
+            .as_str().unwrap().to_string();
+        assert!(instructions.contains("LIVE MOBILE STUDIO STATUS"));
+        assert!(instructions.contains("connected"));
+        assert!(instructions.contains("Baseplate - Mobile Studio"));
     }
 
     #[test]

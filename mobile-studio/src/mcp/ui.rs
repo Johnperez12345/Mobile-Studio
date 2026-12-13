@@ -106,6 +106,16 @@ fn mask_permanent_url(relay_url: &str, connect_code: &str) -> String {
     )
 }
 
+//// Gemini uses the same private permanent MCP URL format as Claude and Grok,
+/// with Gemini's schema compatibility flag.
+fn gemini_mcp_url(relay_url: &str, connect_code: &str) -> String {
+    format!(
+        "{}/api/mcp/{}?schema=gemini",
+        normalize_relay_url(relay_url).trim_end_matches('/'),
+        connect_code
+    )
+}
+
 fn card_frame(t: &ThemePalette) -> egui::Frame {
     egui::Frame::new()
         .fill(t.card)
@@ -841,28 +851,71 @@ impl Editor {
                     });
                 }
                 ClientGuide::Gemini => {
-                    egui::Frame::new()
-                        .fill(alpha_tint(t.warning, 22))
-                        .stroke(Stroke::new(1.0, alpha_tint(t.warning, 110)))
-                        .corner_radius(CornerRadius::same(8))
-                        .inner_margin(Margin::same(14))
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                status_pill(ui, "UNDER MAINTENANCE", alpha_tint(t.warning, 48), t.warning);
-                                ui.label(RichText::new("Gemini connector").strong().color(t.text));
+                    // Match Claude/Grok: one permanent private URL with the Connect Code
+                    // in the path and Gemini's schema compatibility query. No OAuth setup.
+                    let gemini_url = gemini_mcp_url(&self.mcp.settings.relay_url, &self.mcp.settings.connect_code);
+                    let gemini_masked_url = format!(
+                        "{}/api/mcp/{}?schema=gemini",
+                        normalize_relay_url(&self.mcp.settings.relay_url).trim_end_matches('/'),
+                        mask_secret(&self.mcp.settings.connect_code, 5)
+                    );
+                    let show_gemini_url_id = egui::Id::new("mcp_show_gemini_perm_url");
+                    let show_gemini_url = ui.ctx().data(|d| d.get_temp::<bool>(show_gemini_url_id)).unwrap_or(false);
+                    ui.label(
+                        RichText::new("Mobile Studio MCP")
+                            .size(13.0)
+                            .strong()
+                            .color(t.text),
+                    );
+                    ui.label(
+                        RichText::new("Use the same private Permanent MCP URL format as Claude and Grok. Gemini schema compatibility is enabled automatically.")
+                            .small()
+                            .color(t.text_muted),
+                    );
+                    ui.add_space(8.0);
+
+                    sub_box_frame(t).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("Permanent MCP URL").size(12.5).strong().color(t.text));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                copy_button(ui, t, "gemini_url", "Copy Permanent URL", &gemini_url, true);
+                                let toggle_lbl = if show_gemini_url { "Hide" } else { "Show" };
+                                let show_btn = egui::Button::new(RichText::new(toggle_lbl).size(11.5).color(t.text_muted))
+                                    .fill(t.pill_bg)
+                                    .stroke(Stroke::new(1.0, t.border))
+                                    .corner_radius(CornerRadius::same(6))
+                                    .min_size(Vec2::new(48.0, 26.0));
+                                if ui.add(show_btn).clicked() {
+                                    ui.ctx().data_mut(|d| d.insert_temp(show_gemini_url_id, !show_gemini_url));
+                                }
                             });
-                            ui.add_space(8.0);
-                            ui.label(
-                                RichText::new("Gemini integration is temporarily disabled while we repair tool discovery and command execution. The connector may appear connected but fail to pass requests to Mobile Studio reliably.")
-                                    .color(t.text),
-                            );
-                            ui.add_space(6.0);
-                            ui.label(
-                                RichText::new("Please use Claude, ChatGPT, Grok, Mistral, or a compatible MCP client for now. Your existing Gemini custom app does not need to be deleted; wait for the next Mobile Studio update before reconnecting.")
-                                    .small()
-                                    .color(t.text_muted),
-                            );
                         });
+                        ui.add_space(5.0);
+                        let shown_url = if show_gemini_url { &gemini_url } else { &gemini_masked_url };
+                        ui.add(
+                            egui::Label::new(RichText::new(shown_url).monospace().size(11.0).color(t.text))
+                                .wrap(),
+                        );
+                    });
+
+                    ui.add_space(8.0);
+                    ui.label(
+                        RichText::new("In Gemini Connected Apps, name the app \"Mobile Studio\" and paste the copied Permanent MCP URL. Leave Additional settings empty. Keep the URL private because it contains your Connect Code.")
+                            .small()
+                            .color(t.text_muted),
+                    );
+                    ui.add_space(8.0);
+                    let open_gemini = egui::Button::new(RichText::new("Open Gemini").size(12.0).strong().color(t.text))
+                        .fill(t.pill_bg)
+                        .stroke(Stroke::new(1.0, t.border))
+                        .corner_radius(CornerRadius::same(7))
+                        .min_size(Vec2::new(112.0, 32.0));
+                    if ui.add(open_gemini).clicked() {
+                        ui.ctx().open_url(egui::OpenUrl {
+                            url: "https://gemini.google.com/customize".into(),
+                            new_tab: true,
+                        });
+                    }
                 }
                 ClientGuide::Grok => {
                     ui.label(
@@ -1591,6 +1644,14 @@ impl Editor {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn gemini_url_matches_private_permanent_mcp_format() {
+        assert_eq!(
+            gemini_mcp_url("https://mobile-studio-mcp.vercel.app/", "test_connect_code"),
+            "https://mobile-studio-mcp.vercel.app/api/mcp/test_connect_code?schema=gemini"
+        );
+    }
+
     #[test]
     fn connector_url_ends_with_the_token() {
         assert_eq!(super::connector_url("https://x.loca.lt/mcp", "abc"), "https://x.loca.lt/mcp/abc");
