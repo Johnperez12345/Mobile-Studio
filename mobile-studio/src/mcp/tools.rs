@@ -179,17 +179,41 @@ pub fn find(name: &str) -> Option<&'static ToolDef> {
     all_tools().find(|t| t.name == name)
 }
 
-/// Gemini may invoke every action exposed by the Mobile Studio MCP catalog,
-/// including animation, plugins, project editing, testing, and collaboration.
-pub fn is_gemini_tool(name: &str) -> bool {
-    find(name).is_some()
+// Gemini's connected-app tool budget is limited. Keep the stable, high-use
+// editor controls directly available, and expose the rest of the 500+ catalog
+// through search + execute so animation, plugins, asset, and specialist tools
+// remain reachable without sending hundreds of declarations on every turn.
+const GEMINI_DIRECT_EXTRA: &[&str] = &[
+    "anim_list_rigs",
+    "anim_inspect_rig",
+    "anim_create",
+    "anim_playback",
+    "anim_list_joints",
+    "anim_list_clips",
+    "anim_set_pose",
+    "anim_set_frame_poses",
+];
+
+const GEMINI_SEARCH_TOOL: &str = "mobile_studio_search_tools";
+const GEMINI_CALL_TOOL: &str = "mobile_studio_call_tool";
+
+fn is_gemini_direct_tool(name: &str) -> bool {
+    TOOLS.iter().any(|tool| tool.name == name)
+        || GEMINI_DIRECT_EXTRA.contains(&name)
 }
 
-/// Gemini-compatible declarations for the complete Mobile Studio MCP catalog.
-/// The same schema sanitizer is applied to every tool so Gemini can discover
-/// and invoke the full feature set just like the other MCP clients.
+pub fn is_gemini_tool(name: &str) -> bool {
+    is_gemini_direct_tool(name) || name == GEMINI_SEARCH_TOOL || name == GEMINI_CALL_TOOL
+}
+
+/// Gemini receives a compact set of 54 declarations. The search tool exposes
+/// the full catalog on demand; the call tool dispatches a discovered tool
+/// through the same Mobile Studio permission and confirmation path.
 pub fn list_gemini() -> Result<Vec<J>, String> {
-    let mut listed = list();
+    let direct = TOOLS.iter().chain(
+        all_tools().filter(|tool| GEMINI_DIRECT_EXTRA.contains(&tool.name))
+    );
+    let mut listed = list_from(direct);
     for tool in &mut listed {
         let original = tool.get("inputSchema").cloned().unwrap_or_else(|| json!({"type":"object","properties":{}}));
         let mut clean = super::gemini_schema::sanitize_schema(&original)?;
@@ -206,7 +230,75 @@ pub fn list_gemini() -> Result<Vec<J>, String> {
         }
         tool["inputSchema"] = clean;
     }
+    listed.push(json!({
+        "name": GEMINI_SEARCH_TOOL,
+        "description": "Search the complete Mobile Studio MCP catalog (including all animation, plugin, UI, asset, scripting, testing, and collaboration actions). Call this before any task that needs a tool not listed directly. Then use mobile_studio_call_tool with the exact tool name and JSON arguments returned here.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type":"string","description":"What you want to do, e.g. create an animation, edit a plugin, insert an asset, or configure UI."},
+                "limit": {"type":"integer","minimum":1,"maximum":10,"description":"Maximum matching tools to return; defaults to 8."}
+            },
+            "required": ["query"]
+        },
+        "annotations": {"readOnlyHint":true,"destructiveHint":false,"openWorldHint":false}
+    }));
+    listed.push(json!({
+        "name": GEMINI_CALL_TOOL,
+        "description": "Execute one Mobile Studio MCP tool discovered with mobile_studio_search_tools. Put its exact name in tool_name and its arguments as a JSON-encoded object string in arguments_json. Mobile Studio still applies the original tool-group permissions and write confirmations.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tool_name": {"type":"string","description":"Exact tool name returned by mobile_studio_search_tools."},
+                "arguments_json": {"type":"string","description":"JSON object string matching that tool's input schema. Use \"{}\" for no arguments."}
+            },
+            "required": ["tool_name","arguments_json"]
+        },
+        "annotations": {"readOnlyHint":false,"destructiveHint":true,"openWorldHint":true}
+    }));
     Ok(listed)
+}
+
+/// Find tools across the entire Mobile Studio catalog and return their original
+/// names, descriptions, and Gemini-compatible input schemas.
+pub fn search_gemini_tools(query: &str, limit: usize) -> Result<Vec<J>, String> {
+    let terms: Vec<String> = query.to_ascii_lowercase()
+        .split(|ch: char| !ch.is_ascii_alphanumeric())
+        .filter(|term| term.len() > 1)
+        .map(str::to_owned)
+        .collect();
+    if terms.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut ranked: Vec<(i32, &'static ToolDef)> = all_tools()
+        .filter(|tool| !is_gemini_direct_tool(tool.name))
+        .filter_map(|tool| {
+            let name = tool.name.to_ascii_lowercase();
+            let description = tool.description.to_ascii_lowercase();
+            let mut score = 0;
+            for term in &terms {
+                if name.split('_').any(|part| part == term) { score += 12; }
+                else if name.contains(term) { score += 7; }
+                if description.contains(term) { score += 2; }
+            }
+            (score > 0).then_some((score, tool))
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.cmp(b.1.name)));
+    let mut results = Vec::new();
+    for (_, tool) in ranked.into_iter().take(limit.clamp(1, 10)) {
+        let props: J = serde_json::from_str(&tool.props.replace("PATH", PATH))
+            .map_err(|e| format!("invalid schema for {}: {e}", tool.name))?;
+        let mut schema = json!({"type":"object","properties":props});
+        if !tool.required.is_empty() { schema["required"] = json!(tool.required); }
+        schema = super::gemini_schema::sanitize_schema(&schema)?;
+        results.push(json!({
+            "name": tool.name,
+            "description": format!("[{}] {}", tool.group.key(), tool.description),
+            "inputSchema": schema
+        }));
+    }
+    Ok(results)
 }
 
 /// Restores the exact JSON value shape expected by the original MCP tool.
@@ -254,16 +346,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gemini_gets_the_complete_mobile_studio_tool_catalog() {
+    fn gemini_gets_compact_tools_and_can_discover_the_full_catalog() {
         let list = list_gemini().expect("Gemini schemas should sanitize");
-        let total = all_tools().count();
-        assert_eq!(list.len(), total);
-        assert!(list.len() >= 500, "Gemini should receive the complete catalog, got {}", list.len());
+        assert!(list.len() >= 50 && list.len() < 512, "Gemini declaration count must stay under its API limit, got {}", list.len());
         assert!(list.iter().any(|tool| tool["name"] == "session_info"));
         assert!(list.iter().any(|tool| tool["name"] == "get_tree"));
         assert!(list.iter().any(|tool| tool["name"] == "anim_create"));
+        assert!(list.iter().any(|tool| tool["name"] == "mobile_studio_search_tools"));
+        assert!(list.iter().any(|tool| tool["name"] == "mobile_studio_call_tool"));
         assert!(is_gemini_tool("session_info"));
         assert!(is_gemini_tool("anim_create"));
+        assert!(is_gemini_tool("mobile_studio_search_tools"));
+        assert!(!is_gemini_tool("anim_publish_to_roblox"));
+    }
+
+    #[test]
+    fn gemini_search_finds_specialist_tools_without_exposing_all_declarations() {
+        let results = search_gemini_tools("publish animation to roblox", 8).unwrap();
+        assert!(results.iter().any(|tool| tool["name"] == "anim_publish_to_roblox"));
+        assert!(results.len() <= 8);
     }
 
     #[test]
