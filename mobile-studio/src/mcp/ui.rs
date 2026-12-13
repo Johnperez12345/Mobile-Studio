@@ -912,7 +912,7 @@ impl Editor {
                         .min_size(Vec2::new(112.0, 32.0));
                     if ui.add(open_gemini).clicked() {
                         ui.ctx().open_url(egui::OpenUrl {
-                            url: "https://gemini.google.com/app".into(),
+                            url: "https://gemini.google.com/customize".into(),
                             new_tab: true,
                         });
                     }
