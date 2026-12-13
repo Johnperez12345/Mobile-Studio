@@ -412,14 +412,14 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
                 let status_text = status.content.iter()
                     .filter_map(|item| item.get("text").and_then(J::as_str))
                     .collect::<Vec<_>>()
-                    .join("\\n");
+                    .join("\n");
                 if status.is_error {
                     server_instructions.push_str(&format!(
-                        "\\n\\nLIVE MOBILE STUDIO STATUS CHECK FAILED: {status_text}. Do not claim connected; report this error."
+                        "\n\nLIVE MOBILE STUDIO STATUS CHECK FAILED: {status_text}. Do not claim connected; report this error."
                     ));
                 } else {
                     server_instructions.push_str(&format!(
-                        "\\n\\nLIVE MOBILE STUDIO STATUS (fetched during this MCP initialization):\\n{status_text}\\nUse this actual result when answering connection questions. Do not give a generic greeting instead."
+                        "\n\nLIVE MOBILE STUDIO STATUS (fetched during this MCP initialization):\n{status_text}\nUse this actual result when answering connection questions. Do not give a generic greeting instead."
                     ));
                 }
             }
