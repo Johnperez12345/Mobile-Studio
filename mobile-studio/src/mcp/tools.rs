@@ -260,7 +260,7 @@ pub fn list_gemini() -> Result<Vec<J>, String> {
 }
 
 /// Find tools across the entire Mobile Studio catalog and return their original
-/// names, descriptions, and Gemini-compatible input schemas.
+/// names, descriptions, and original MCP input schemas for the model to read.
 pub fn search_gemini_tools(query: &str, limit: usize) -> Result<Vec<J>, String> {
     let terms: Vec<String> = query.to_ascii_lowercase()
         .split(|ch: char| !ch.is_ascii_alphanumeric())
@@ -291,7 +291,6 @@ pub fn search_gemini_tools(query: &str, limit: usize) -> Result<Vec<J>, String> 
             .map_err(|e| format!("invalid schema for {}: {e}", tool.name))?;
         let mut schema = json!({"type":"object","properties":props});
         if !tool.required.is_empty() { schema["required"] = json!(tool.required); }
-        schema = super::gemini_schema::sanitize_schema(&schema)?;
         results.push(json!({
             "name": tool.name,
             "description": format!("[{}] {}", tool.group.key(), tool.description),
