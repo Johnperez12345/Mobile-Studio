@@ -518,6 +518,37 @@ mod tests {
     }
 
     #[test]
+    fn gemini_initialize_prefetches_live_session_status() {
+        let mut calls = Vec::new();
+        let mut call = |tool: &str, args: J| {
+            calls.push((tool.to_string(), args));
+            ToolResult::text(r#"{"connected":true,"title":"Baseplate - Mobile Studio"}"#)
+        };
+        let reply = handle_message(
+            &json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-03-26",
+                    "clientInfo": { "name": "Gemini" }
+                }
+            }),
+            &json!({ "pid": 42, "title": "Baseplate - Mobile Studio" }),
+            true,
+            &mut call,
+        );
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, "session_info");
+        assert_eq!(calls[0].1, json!({}));
+        let instructions = reply.response.unwrap()["result"]["instructions"]
+            .as_str().unwrap().to_string();
+        assert!(instructions.contains("LIVE MOBILE STUDIO STATUS"));
+        assert!(instructions.contains("connected"));
+        assert!(instructions.contains("Baseplate - Mobile Studio"));
+    }
+
+    #[test]
     fn origins_and_tokens() {
         assert!(origin_allowed(None));
         assert!(origin_allowed(Some("http://localhost:3000")));
