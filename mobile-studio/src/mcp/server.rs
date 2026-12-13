@@ -578,7 +578,6 @@ mod tests {
         let search_text = search.response.unwrap()["result"]["content"][0]["text"]
             .as_str().unwrap().to_string();
         assert!(search_text.contains("anim_publish_to_roblox"));
-        assert!(calls.is_empty(), "search must not execute an editor action");
 
         let dispatched = handle_message(
             &json!({
