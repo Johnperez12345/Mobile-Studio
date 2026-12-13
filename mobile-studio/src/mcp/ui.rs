@@ -854,6 +854,13 @@ impl Editor {
                     // Match Claude/Grok: one permanent private URL with the Connect Code
                     // in the path and Gemini's schema compatibility query. No OAuth setup.
                     let gemini_url = gemini_mcp_url(&self.mcp.settings.relay_url, &self.mcp.settings.connect_code);
+                    let gemini_masked_url = format!(
+                        "{}/api/mcp/{}?schema=gemini",
+                        normalize_relay_url(&self.mcp.settings.relay_url).trim_end_matches('/'),
+                        mask_secret(&self.mcp.settings.connect_code, 5)
+                    );
+                    let show_gemini_url_id = egui::Id::new("mcp_show_gemini_perm_url");
+                    let show_gemini_url = ui.ctx().data(|d| d.get_temp::<bool>(show_gemini_url_id)).unwrap_or(false);
                     ui.label(
                         RichText::new("Mobile Studio MCP")
                             .size(13.0)
@@ -861,7 +868,7 @@ impl Editor {
                             .color(t.text),
                     );
                     ui.label(
-                        RichText::new("Paste this Permanent MCP URL into Gemini. It uses the same private Connect Code URL format as the other AI clients. Keep it secret.")
+                        RichText::new("Use the same private Permanent MCP URL format as Claude and Grok. Gemini schema compatibility is enabled automatically.")
                             .small()
                             .color(t.text_muted),
                     );
@@ -869,21 +876,31 @@ impl Editor {
 
                     sub_box_frame(t).show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new("MCP server URL").size(12.5).strong().color(t.text));
-                                ui.label(RichText::new("MCP • Secure connection URL").small().color(t.text_dim));
-                            });
+                            ui.label(RichText::new("Permanent MCP URL").size(12.5).strong().color(t.text));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                copy_button(ui, t, "gemini_url", "Copy MCP URL", &gemini_url, true);
+                                copy_button(ui, t, "gemini_url", "Copy Permanent URL", &gemini_url, true);
+                                let toggle_lbl = if show_gemini_url { "Hide" } else { "Show" };
+                                let show_btn = egui::Button::new(RichText::new(toggle_lbl).size(11.5).color(t.text_muted))
+                                    .fill(t.pill_bg)
+                                    .stroke(Stroke::new(1.0, t.border))
+                                    .corner_radius(CornerRadius::same(6))
+                                    .min_size(Vec2::new(48.0, 26.0));
+                                if ui.add(show_btn).clicked() {
+                                    ui.ctx().data_mut(|d| d.insert_temp(show_gemini_url_id, !show_gemini_url));
+                                }
                             });
                         });
                         ui.add_space(5.0);
-                        ui.label(RichText::new(&gemini_url).monospace().size(11.0).color(t.text));
+                        let shown_url = if show_gemini_url { &gemini_url } else { &gemini_masked_url };
+                        ui.add(
+                            egui::Label::new(RichText::new(shown_url).monospace().size(11.0).color(t.text))
+                                .wrap(),
+                        );
                     });
 
                     ui.add_space(8.0);
                     ui.label(
-                        RichText::new("In Gemini Connected Apps, name the app \"Mobile Studio\" and paste this private Permanent MCP URL. Leave Additional settings empty; do not enter OAuth credentials. The URL already contains your Connect Code, just like the Claude and Grok links. Keep it private.")
+                        RichText::new("In Gemini Connected Apps, name the app \"Mobile Studio\" and paste the copied Permanent MCP URL. Leave Additional settings empty. Keep the URL private because it contains your Connect Code.")
                             .small()
                             .color(t.text_muted),
                     );
