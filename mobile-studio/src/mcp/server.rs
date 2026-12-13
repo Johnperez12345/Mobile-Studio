@@ -473,7 +473,7 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
                 let Some(encoded_args) = args.get("arguments_json").and_then(J::as_str) else {
                     return err(-32602, "mobile_studio_call_tool requires arguments_json as a JSON object string".into());
                 };
-                let decoded: J = match serde_json::from_str(encoded_args) {
+                let decoded: J = match serde_json::from_str::<J>(encoded_args) {
                     Ok(value) if value.is_object() => value,
                     Ok(_) => return err(-32602, "arguments_json must decode to a JSON object".into()),
                     Err(e) => return err(-32602, format!("arguments_json is invalid JSON: {e}")),
