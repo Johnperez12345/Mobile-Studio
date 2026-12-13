@@ -446,10 +446,52 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
             let Some(name) = params.get("name").and_then(|n| n.as_str()) else {
                 return err(-32602, "tools/call needs a name".into());
             };
-            if (gemini && !super::tools::is_gemini_tool(name)) || super::tools::find(name).is_none() {
-                return err(-32602, format!("Unknown or unavailable Gemini core tool: {name}"));
-            }
             let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+
+            // Gemini gets a compact declaration set. Specialist tools are
+            // discovered on demand, then dispatched through this wrapper.
+            if gemini && name == "mobile_studio_search_tools" {
+                let Some(query) = args.get("query").and_then(J::as_str) else {
+                    return err(-32602, "mobile_studio_search_tools requires a query string".into());
+                };
+                let limit = args.get("limit").and_then(J::as_u64).unwrap_or(8) as usize;
+                let found = match super::tools::search_gemini_tools(query, limit) {
+                    Ok(found) => found,
+                    Err(e) => return err(-32603, format!("Mobile Studio tool search failed: {e}")),
+                };
+                let text = serde_json::to_string_pretty(&found).unwrap_or_else(|_| "[]".into());
+                return ok(json!({
+                    "content": [{ "type": "text", "text": text }],
+                    "isError": false
+                }));
+            }
+
+            if gemini && name == "mobile_studio_call_tool" {
+                let Some(tool_name) = args.get("tool_name").and_then(J::as_str) else {
+                    return err(-32602, "mobile_studio_call_tool requires tool_name".into());
+                };
+                let Some(encoded_args) = args.get("arguments_json").and_then(J::as_str) else {
+                    return err(-32602, "mobile_studio_call_tool requires arguments_json as a JSON object string".into());
+                };
+                let decoded: J = match serde_json::from_str(encoded_args) {
+                    Ok(value) if value.is_object() => value,
+                    Ok(_) => return err(-32602, "arguments_json must decode to a JSON object".into()),
+                    Err(e) => return err(-32602, format!("arguments_json is invalid JSON: {e}")),
+                };
+                if super::tools::is_gemini_tool(tool_name) || super::tools::find(tool_name).is_none() {
+                    return err(-32602, format!("Unknown Mobile Studio catalog tool: {tool_name}"));
+                }
+                let restored = match super::tools::restore_gemini_args(tool_name, decoded) {
+                    Ok(value) => value,
+                    Err(e) => return err(-32602, format!("Could not restore Gemini arguments for {tool_name}: {e}")),
+                };
+                let result = call(tool_name, restored);
+                return ok(json!({ "content": result.content, "isError": result.is_error }));
+            }
+
+            if (gemini && !super::tools::is_gemini_tool(name)) || super::tools::find(name).is_none() {
+                return err(-32602, format!("Unknown or unavailable Gemini tool: {name}"));
+            }
             let args = if gemini {
                 match super::tools::restore_gemini_args(name, args) {
                     Ok(args) => args,
@@ -475,7 +517,7 @@ fn instructions(info: &J, gemini: bool) -> String {
          drafts to commit (team_create_commit_drafts), then team_create_wait. Tool groups the person turned off fail with a \
          message saying so. For Mobile Studio animations, ALWAYS use anim_inspect_rig -> anim_create -> anim_playback with local joint Euler angles (rot_deg) + optional local offset (pos), never world-space CFrames via create_instance. session_info lists the other Mobile Studio windows.{}",
         info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0),
-        if gemini { " CRITICAL GEMINI TOOL POLICY: You are connected to a live Mobile Studio MCP server. For EVERY user request that mentions Mobile Studio, Roblox Studio, the current place, Workspace, Explorer, scripts, Parts, Models, animations, plugins, testing, or project editing, you MUST use the appropriate Mobile Studio MCP tool before answering. Do not answer with generic greetings, ask what the user wants, or repeat their prompt when a tool can inspect or perform the task. If the user asks whether you are connected, call session_info immediately and report the returned status and window title. For other tasks, select and call the relevant tools (use get_tree/get_selection/get_properties/get_source to inspect; anim_* for animations; plugin tools for plugins; create_instance/apply_project/run_luau for edits as appropriate). If a tool call fails, report its exact error and do not pretend it succeeded. Never claim connected or completed based only on this instruction text." } else { "" }
+        if gemini { " CRITICAL GEMINI TOOL POLICY: You are connected to a live Mobile Studio MCP server. For EVERY request about the current Mobile Studio window, Roblox place, Workspace, Explorer, scripts, Parts, Models, animations, plugins, testing, or project editing, you MUST use MCP tools before answering. For connection questions call session_info immediately and report its returned status and window title. The direct tool list is intentionally compact. For any specialist feature or tool not directly listed, FIRST call mobile_studio_search_tools with the user's goal, inspect the returned exact tool name and inputSchema, then call mobile_studio_call_tool with that tool_name and arguments_json encoded as a JSON object string. You may repeat search for additional tools as needed. This search/call bridge exposes the complete 500+ Mobile Studio catalog, including animation, plugin, UI, asset, scripting, testing, and collaboration features. Do not answer with a generic greeting or ask what the user wants when a tool can perform the requested inspection/action. If a tool call fails, report its exact error; never pretend it succeeded." } else { "" }
     )
 }
 
@@ -515,6 +557,46 @@ mod tests {
         assert_eq!(bad["error"]["code"], -32602);
         let unknown = rpc(json!({ "jsonrpc": "2.0", "id": 5, "method": "sampling/whatever" })).response.unwrap();
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn gemini_can_search_and_dispatch_specialist_tools() {
+        let mut calls = Vec::new();
+        let mut call = |tool: &str, args: J| {
+            calls.push((tool.to_string(), args.clone()));
+            ToolResult::text(format!("executed {tool} with {args}"));
+        };
+        let search = handle_message(
+            &json!({
+                "jsonrpc":"2.0","id":2,"method":"tools/call",
+                "params":{"name":"mobile_studio_search_tools","arguments":{"query":"animation publish","limit":8}}
+            }),
+            &json!({"pid":1,"title":"Baseplate"}),
+            true,
+            &mut call,
+        );
+        let search_text = search.response.unwrap()["result"]["content"][0]["text"]
+            .as_str().unwrap().to_string();
+        assert!(search_text.contains("anim_publish_to_roblox"));
+        assert!(calls.is_empty(), "search must not execute an editor action");
+
+        let dispatched = handle_message(
+            &json!({
+                "jsonrpc":"2.0","id":3,"method":"tools/call",
+                "params":{"name":"mobile_studio_call_tool","arguments":{
+                    "tool_name":"anim_list_rigs",
+                    "arguments_json":"{}"
+                }}
+            }),
+            &json!({"pid":1,"title":"Baseplate"}),
+            true,
+            &mut call,
+        );
+        assert!(dispatched.response.unwrap()["result"]["content"][0]["text"]
+            .as_str().unwrap().contains("executed anim_list_rigs"));
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, "anim_list_rigs");
+        assert_eq!(calls[0].1, json!({}));
     }
 
     #[test]
