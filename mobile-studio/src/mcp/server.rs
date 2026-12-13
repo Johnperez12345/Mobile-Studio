@@ -581,7 +581,7 @@ mod tests {
             &json!({
                 "jsonrpc":"2.0","id":3,"method":"tools/call",
                 "params":{"name":"mobile_studio_call_tool","arguments":{
-                    "tool_name":"anim_list_rigs",
+                    "tool_name":"anim_publish_to_roblox",
                     "arguments_json":"{}"
                 }}
             }),
@@ -590,9 +590,9 @@ mod tests {
             &mut call,
         );
         assert!(dispatched.response.unwrap()["result"]["content"][0]["text"]
-            .as_str().unwrap().contains("executed anim_list_rigs"));
+            .as_str().unwrap().contains("executed anim_publish_to_roblox"));
         assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].0, "anim_list_rigs");
+        assert_eq!(calls[0].0, "anim_publish_to_roblox");
         assert_eq!(calls[0].1, json!({}));
     }
 
