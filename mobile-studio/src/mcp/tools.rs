@@ -347,7 +347,8 @@ mod tests {
     #[test]
     fn gemini_gets_compact_tools_and_can_discover_the_full_catalog() {
         let list = list_gemini().expect("Gemini schemas should sanitize");
-        assert!(list.len() >= 50 && list.len() < 512, "Gemini declaration count must stay under its API limit, got {}", list.len());
+        assert_eq!(list.len(), 54, "Gemini should expose 54 compact declarations, got {}", list.len());
+        assert!(list.len() < 512, "Gemini declaration count must stay under its API limit");
         assert!(list.iter().any(|tool| tool["name"] == "session_info"));
         assert!(list.iter().any(|tool| tool["name"] == "get_tree"));
         assert!(list.iter().any(|tool| tool["name"] == "anim_create"));
