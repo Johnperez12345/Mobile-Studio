@@ -481,11 +481,9 @@ pub fn handle_message(msg: &J, info: &J, gemini: bool, call: &mut dyn FnMut(&str
                 if super::tools::is_gemini_tool(tool_name) || super::tools::find(tool_name).is_none() {
                     return err(-32602, format!("Unknown Mobile Studio catalog tool: {tool_name}"));
                 }
-                let restored = match super::tools::restore_gemini_args(tool_name, decoded) {
-                    Ok(value) => value,
-                    Err(e) => return err(-32602, format!("Could not restore Gemini arguments for {tool_name}: {e}")),
-                };
-                let result = call(tool_name, restored);
+                // The search result contains the original MCP schema as text,
+                // so this JSON object is already in the target tool's native shape.
+                let result = call(tool_name, decoded);
                 return ok(json!({ "content": result.content, "isError": result.is_error }));
             }
 
