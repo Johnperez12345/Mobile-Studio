@@ -904,6 +904,18 @@ impl Editor {
                             .small()
                             .color(t.text_muted),
                     );
+                    ui.add_space(8.0);
+                    let open_gemini = egui::Button::new(RichText::new("Open Gemini").size(12.0).strong().color(t.text))
+                        .fill(t.pill_bg)
+                        .stroke(Stroke::new(1.0, t.border))
+                        .corner_radius(CornerRadius::same(7))
+                        .min_size(Vec2::new(112.0, 32.0));
+                    if ui.add(open_gemini).clicked() {
+                        ui.ctx().open_url(egui::OpenUrl {
+                            url: "https://gemini.google.com/app".into(),
+                            new_tab: true,
+                        });
+                    }
                 }
                 ClientGuide::Grok => {
                     ui.label(
